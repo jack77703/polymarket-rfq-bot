@@ -42,9 +42,10 @@ def decide_size(
     for key in exposure_keys(infos):
         left = _limit_e6(key[0], cfg) - portfolio.used_e6(key)
         room[key[0]] = min(left, room.get(key[0], left))
-    # The scenario result is as of the last fill, so count every pending quote in full on top of it.
+    # The scenario result is as of the last fill, so add what pending quotes are likely to become. The limits
+    # above still count every pending quote in full.
     pending = portfolio.exposure("total", "pending").get("total", 0)
-    room["expected_shortfall"] = _limit_e6("expected_shortfall", cfg) - es_e6 - pending
+    room["expected_shortfall"] = _limit_e6("expected_shortfall", cfg) - es_e6 - int(pending * cfg.pending_fill_weight)
     binding = min(room, key=lambda name: (room[name], name))
 
     buy = direction == "BUY"

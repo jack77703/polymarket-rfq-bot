@@ -81,6 +81,14 @@ def test_portfolio_risk_limit_rejects():
     assert d.response == "REJECT" and d.binding_limit == "expected_shortfall"
 
 
+def test_pending_quotes_count_by_their_chance_of_filling_in_the_portfolio_limit():
+    p = Portfolio(CASH)
+    for i in range(10):
+        p.reserve(f"r{i}", [info(f"x{i}", event=f"game:{i + 10}")], 500 * E6)
+    assert size(p, es=1_000 * E6).response == "NORMAL"
+    assert size(p, es=3_000 * E6).binding_limit == "expected_shortfall"
+
+
 def test_daily_fall_stops_quotes():
     d = size(Portfolio(CASH), fall=2_500 * E6)
     assert d.response == "REJECT" and d.binding_limit == "daily_loss"

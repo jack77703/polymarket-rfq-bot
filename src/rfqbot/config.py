@@ -57,6 +57,7 @@ class Config:
     limit_expected_shortfall: int = 5_000
     limit_daily_loss: int = 2_500
     reduce_from_usage: float = 0.75
+    pending_fill_weight: float = 0.35  # share of pending quotes assumed to fill, in the shortfall limit only
     scenario_draws: int = 10_000
     scenario_tail: float = 0.01
     seed: int = 7
@@ -64,6 +65,7 @@ class Config:
     # RFQ timing and paper fills
     replay_latency_ms: int = 100  # time from receiving an RFQ to having a quote ready
     accept_window_ms: int = 11_000  # 10 s to accept plus 1 s last look
+    release_after_ms: int = 16_000  # free the capital 5 s after a quote can no longer be accepted
     expiry_grace_ms: int = 120_000  # extra wait for a late trade report
 
 

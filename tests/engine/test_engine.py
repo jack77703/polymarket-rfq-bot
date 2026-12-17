@@ -100,6 +100,16 @@ def test_no_trade_expires_after_the_grace_period(rig):
     assert rig.states()[-1] == "EXPIRED" and rig.engine.portfolio.exposure("total", "pending") == {}
 
 
+def test_capital_is_freed_once_the_quote_can_no_longer_be_accepted(rig):
+    rig.rfq()
+    rig.price("a", ms=1_400 + 15_999)
+    assert rig.engine.portfolio.exposure("total", "pending") != {}
+    rig.price("a", ms=1_400 + 16_000)
+    assert rig.engine.portfolio.exposure("total", "pending") == {} and rig.rows("rfqs")[0]["market"] is None
+    rig.trade(ms=40_000)
+    assert len(rig.rows("fills")) == 1
+
+
 def test_late_trade_after_expiry_appends_a_correction(rig):
     rig.rfq()
     rig.trade(ms=300_000)

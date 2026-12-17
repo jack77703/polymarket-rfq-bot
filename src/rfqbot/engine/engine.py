@@ -170,6 +170,7 @@ class Engine:
             self.watching[leg].add(rfq.rfq_id)
         self._timer("deadline", rfq.deadline_ms, rfq.rfq_id)
         self._timer("quiet", rfq.deadline_ms + self.cfg.accept_window_ms, rfq.rfq_id)
+        self._timer("release", rfq.deadline_ms + self.cfg.release_after_ms, rfq.rfq_id)
         self._timer("expiry", rfq.deadline_ms + self.cfg.accept_window_ms + self.cfg.expiry_grace_ms, rfq.rfq_id)
         self._update_quote(item)
 
@@ -318,6 +319,11 @@ class Engine:
         """Nobody can still act on our quote, so stop revising it."""
         if item := self.open.get(rfq_id):
             self._stop_watching(item)
+
+    def _timer_release(self, rfq_id: str) -> None:
+        """An accepted quote would have been reported by now, so stop holding capital for it."""
+        if rfq_id in self.open:
+            self.portfolio.release(rfq_id)
 
     def _stop_watching(self, item: OpenRfq) -> None:
         for key in (*item.rfq.leg_ids, *(i.event_id for i in item.infos)):

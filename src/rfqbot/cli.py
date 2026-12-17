@@ -182,7 +182,7 @@ def _explain(args) -> None:
     runs = [r[0] for r in store.db.execute("SELECT DISTINCT run FROM rfqs WHERE rfq_id = ?", (args.rfq_id,))]
     if not runs:
         raise SystemExit(f"No decision about {args.rfq_id} in {args.decisions}")
-    run = args.run or runs[0]
+    run = args.in_run or runs[0]
     print(f"{args.rfq_id} in run {run}")
     for q in store.db.execute("SELECT * FROM quotes WHERE run = ? AND rfq_id = ? ORDER BY revision", (run, args.rfq_id)):
         print(f"\nRevision {q['revision']} {q['action']}: {q['why']}{'' if q['in_time'] else ' (too late to count)'}")
@@ -266,7 +266,7 @@ def main(argv: list[str] | None = None) -> int:
     explain = commands.add_parser("explain", help="show how one RFQ was priced and what happened to it")
     explain.add_argument("rfq_id")
     explain.add_argument("--decisions", type=Path, default=Path("data/decisions.db"))
-    explain.add_argument("--run", help="which run, if the RFQ is in several")
+    explain.add_argument("--run", dest="in_run", help="which run, if the RFQ is in several")
     explain.set_defaults(run=_explain)
 
     history = commands.add_parser("fetch-history", help="download finished games for the correlation estimate")
