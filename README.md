@@ -102,6 +102,9 @@ so the report compares expected with realized profit on our fills.
 
 ## Results
 
+The full report with charts is in [docs/sample_report/report.html](docs/sample_report/report.html). Download it and open it in a
+browser.
+
 **Real games: does the correlation model help?** For 1,091 finished games we priced pairs of legs from pre-game prices and
 compared the forecasts with the results. The model used only games that had finished earlier.
 
