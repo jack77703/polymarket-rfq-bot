@@ -37,13 +37,23 @@ def freeze() -> MockStep:
 
 
 class MockRfqServer:
-    def __init__(self, scripts: list[list[MockStep]], accept_auth: bool = True):
+    def __init__(
+        self,
+        scripts: list[list[MockStep]],
+        accept_auth: bool = True,
+        auth_replies: list[str] | None = None,
+        http_status: list[int | None] | None = None,
+    ):
         self.scripts, self.accept_auth = list(scripts), accept_auth
+        self.auth_replies = list(auth_replies or [])  # raw replies sent instead of a successful login
+        self.http_status = list(http_status or [])  # HTTP refusals, one per connection, None to accept
         self.received: list[dict] = []
         self.url = ""
 
     async def __aenter__(self) -> Self:
-        self._server = await serve(self._handle, "127.0.0.1", 0, ping_interval=None, close_timeout=0.2)
+        self._server = await serve(
+            self._handle, "127.0.0.1", 0, process_request=self._gate, ping_interval=None, close_timeout=0.2
+        )
         self.url = f"ws://127.0.0.1:{self._server.sockets[0].getsockname()[1]}"
         return self
 
@@ -51,11 +61,18 @@ class MockRfqServer:
         self._server.close()
         await self._server.wait_closed()
 
+    def _gate(self, connection, request):
+        status = self.http_status.pop(0) if self.http_status else None
+        return connection.respond(status, "refused") if status else None
+
     async def _handle(self, ws) -> None:
         try:
             self.received.append(json.loads(await ws.recv()))
             if not self.accept_auth:
                 await ws.send(json.dumps({"type": "auth", "success": False, "error": "invalid credentials"}))
+                return
+            if self.auth_replies:
+                await ws.send(self.auth_replies.pop(0))
                 return
             await ws.send(json.dumps({"type": "auth", "success": True, "address": "0xmock"}))
             for step in self.scripts.pop(0) if self.scripts else []:

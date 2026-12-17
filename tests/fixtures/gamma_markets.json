@@ -1,0 +1,1788 @@
+{
+ "nfl-sf-lac-2026-12-18": [
+  {
+   "id": "7553048",
+   "conditionId": "0x01558270408a8adc34cadb8e10b2f059ea000000000000000000000000000000",
+   "question": "49ers vs. Chargers",
+   "slug": "nfl-sf-lac-2026-12-18",
+   "outcomes": "[\"49ers\", \"Chargers\"]",
+   "positionIds": [
+    "603395102425518264274125243030227536843831474177943596796989090321798266880",
+    "603395102425518264274125243030227536843831474177943596796989090321798266881"
+   ],
+   "clobTokenIds": "[\"603395102425518264274125243030227536843831474177943596796989090321798266880\", \"603395102425518264274125243030227536843831474177943596796989090321798266881\"]",
+   "sportsMarketType": "moneyline",
+   "gameStartTime": "2026-12-18 01:15:00+00",
+   "negRisk": false,
+   "comboStatus": "enabled",
+   "closed": false,
+   "outcomePrices": "[\"0.815\", \"0.185\"]",
+   "umaResolutionStatuses": "[]",
+   "endDate": "2026-12-18T01:15:00Z",
+   "events": [
+    {
+     "id": "1499053",
+     "slug": "nfl-sf-lac-2026-12-18",
+     "title": "49ers vs. Chargers",
+     "negRisk": false,
+     "gameId": 19663,
+     "startTime": "2026-12-18T01:15:00Z",
+     "eventDate": "2026-12-17"
+    }
+   ],
+   "tags": [
+    {
+     "slug": "sports"
+    },
+    {
+     "slug": "nfl"
+    },
+    {
+     "slug": "games"
+    }
+   ]
+  },
+  {
+   "id": "7681502",
+   "conditionId": "0x013c095f41373b6d0b60aca3e041d4f717000000000000000000000000000000",
+   "question": "Spread: 49ers (-1.5)",
+   "slug": "nfl-sf-lac-2026-12-18-spread-away-1pt5",
+   "outcomes": "[\"49ers\", \"Chargers\"]",
+   "positionIds": [
+    "558388356250044082480252353205454515121776016595152092579484448008307736576",
+    "558388356250044082480252353205454515121776016595152092579484448008307736577"
+   ],
+   "clobTokenIds": "[\"558388356250044082480252353205454515121776016595152092579484448008307736576\", \"558388356250044082480252353205454515121776016595152092579484448008307736577\"]",
+   "line": -1.5,
+   "sportsMarketType": "spreads",
+   "groupItemTitle": "Spread -1.5",
+   "gameStartTime": "2026-12-18 01:15:00+00",
+   "negRisk": false,
+   "comboStatus": "enabled",
+   "closed": false,
+   "outcomePrices": "[\"0.8\", \"0.2\"]",
+   "umaResolutionStatuses": "[]",
+   "endDate": "2026-12-18T01:15:00Z",
+   "events": [
+    {
+     "id": "1499053",
+     "slug": "nfl-sf-lac-2026-12-18",
+     "title": "49ers vs. Chargers",
+     "negRisk": false,
+     "gameId": 19663,
+     "startTime": "2026-12-18T01:15:00Z",
+     "eventDate": "2026-12-17"
+    }
+   ],
+   "tags": [
+    {
+     "slug": "sports"
+    },
+    {
+     "slug": "nfl"
+    },
+    {
+     "slug": "games"
+    }
+   ]
+  },
+  {
+   "id": "7681505",
+   "conditionId": "0x010c143ae4a6b08903a354541949920c3c000000000000000000000000000000",
+   "question": "Spread: 49ers (-2.5)",
+   "slug": "nfl-sf-lac-2026-12-18-spread-away-2pt5",
+   "outcomes": "[\"49ers\", \"Chargers\"]",
+   "positionIds": [
+    "473654636044224127048980099467570367378686758409698919502037851402621943808",
+    "473654636044224127048980099467570367378686758409698919502037851402621943809"
+   ],
+   "clobTokenIds": "[\"473654636044224127048980099467570367378686758409698919502037851402621943808\", \"473654636044224127048980099467570367378686758409698919502037851402621943809\"]",
+   "line": -2.5,
+   "sportsMarketType": "spreads",
+   "groupItemTitle": "Spread -2.5",
+   "gameStartTime": "2026-12-18 01:15:00+00",
+   "negRisk": false,
+   "comboStatus": "enabled",
+   "closed": false,
+   "outcomePrices": "[\"0.795\", \"0.205\"]",
+   "umaResolutionStatuses": "[]",
+   "endDate": "2026-12-18T01:15:00Z",
+   "events": [
+    {
+     "id": "1499053",
+     "slug": "nfl-sf-lac-2026-12-18",
+     "title": "49ers vs. Chargers",
+     "negRisk": false,
+     "gameId": 19663,
+     "startTime": "2026-12-18T01:15:00Z",
+     "eventDate": "2026-12-17"
+    }
+   ],
+   "tags": [
+    {
+     "slug": "sports"
+    },
+    {
+     "slug": "nfl"
+    },
+    {
+     "slug": "games"
+    }
+   ]
+  },
+  {
+   "id": "7681508",
+   "conditionId": "0x01670129a2e4dfc82bbf4aeba72b954fe6000000000000000000000000000000",
+   "question": "Spread: 49ers (-3.5)",
+   "slug": "nfl-sf-lac-2026-12-18-spread-away-3pt5",
+   "outcomes": "[\"49ers\", \"Chargers\"]",
+   "positionIds": [
+    "634306120514344731810891769232434794751247550639774646099113359507602800640",
+    "634306120514344731810891769232434794751247550639774646099113359507602800641"
+   ],
+   "clobTokenIds": "[\"634306120514344731810891769232434794751247550639774646099113359507602800640\", \"634306120514344731810891769232434794751247550639774646099113359507602800641\"]",
+   "line": -3.5,
+   "sportsMarketType": "spreads",
+   "groupItemTitle": "Spread -3.5",
+   "gameStartTime": "2026-12-18 01:15:00+00",
+   "negRisk": false,
+   "comboStatus": "enabled",
+   "closed": false,
+   "outcomePrices": "[\"0.745\", \"0.255\"]",
+   "umaResolutionStatuses": "[]",
+   "endDate": "2026-12-18T01:15:00Z",
+   "events": [
+    {
+     "id": "1499053",
+     "slug": "nfl-sf-lac-2026-12-18",
+     "title": "49ers vs. Chargers",
+     "negRisk": false,
+     "gameId": 19663,
+     "startTime": "2026-12-18T01:15:00Z",
+     "eventDate": "2026-12-17"
+    }
+   ],
+   "tags": [
+    {
+     "slug": "sports"
+    },
+    {
+     "slug": "nfl"
+    },
+    {
+     "slug": "games"
+    }
+   ]
+  },
+  {
+   "id": "7681834",
+   "conditionId": "0x0100186b66201c4c594f48b05c97f8e9de000000000000000000000000000000",
+   "question": "49ers vs. Chargers: O/U 24.5",
+   "slug": "nfl-sf-lac-2026-12-18-total-24pt5",
+   "outcomes": "[\"Over\", \"Under\"]",
+   "positionIds": [
+    "452481385964946007188921999418962664267096384076488534997849482369781727232",
+    "452481385964946007188921999418962664267096384076488534997849482369781727233"
+   ],
+   "clobTokenIds": "[\"452481385964946007188921999418962664267096384076488534997849482369781727232\", \"452481385964946007188921999418962664267096384076488534997849482369781727233\"]",
+   "line": 24.5,
+   "sportsMarketType": "totals",
+   "groupItemTitle": "O/U 24.5",
+   "gameStartTime": "2026-12-18 01:15:00+00",
+   "negRisk": false,
+   "comboStatus": "enabled",
+   "closed": false,
+   "outcomePrices": "[\"0.9735\", \"0.0265\"]",
+   "umaResolutionStatuses": "[]",
+   "endDate": "2026-12-18T01:15:00Z",
+   "events": [
+    {
+     "id": "1499053",
+     "slug": "nfl-sf-lac-2026-12-18",
+     "title": "49ers vs. Chargers",
+     "negRisk": false,
+     "gameId": 19663,
+     "startTime": "2026-12-18T01:15:00Z",
+     "eventDate": "2026-12-17"
+    }
+   ],
+   "tags": [
+    {
+     "slug": "sports"
+    },
+    {
+     "slug": "nfl"
+    },
+    {
+     "slug": "games"
+    }
+   ]
+  },
+  {
+   "id": "7681835",
+   "conditionId": "0x015cd720273d4dfd2d472be2c70183a2ff000000000000000000000000000000",
+   "question": "49ers vs. Chargers: O/U 26.5",
+   "slug": "nfl-sf-lac-2026-12-18-total-26pt5",
+   "outcomes": "[\"Over\", \"Under\"]",
+   "positionIds": [
+    "616347520858129709748998758588073396345058098959891825652080402948641783808",
+    "616347520858129709748998758588073396345058098959891825652080402948641783809"
+   ],
+   "clobTokenIds": "[\"616347520858129709748998758588073396345058098959891825652080402948641783808\", \"616347520858129709748998758588073396345058098959891825652080402948641783809\"]",
+   "line": 26.5,
+   "sportsMarketType": "totals",
+   "groupItemTitle": "O/U 26.5",
+   "gameStartTime": "2026-12-18 01:15:00+00",
+   "negRisk": false,
+   "comboStatus": "enabled",
+   "closed": false,
+   "outcomePrices": "[\"0.9625\", \"0.0375\"]",
+   "umaResolutionStatuses": "[]",
+   "endDate": "2026-12-18T01:15:00Z",
+   "events": [
+    {
+     "id": "1499053",
+     "slug": "nfl-sf-lac-2026-12-18",
+     "title": "49ers vs. Chargers",
+     "negRisk": false,
+     "gameId": 19663,
+     "startTime": "2026-12-18T01:15:00Z",
+     "eventDate": "2026-12-17"
+    }
+   ],
+   "tags": [
+    {
+     "slug": "sports"
+    },
+    {
+     "slug": "nfl"
+    },
+    {
+     "slug": "games"
+    }
+   ]
+  },
+  {
+   "id": "7681836",
+   "conditionId": "0x01343c0580c3ccb9f2256e4a4ecd4754e3000000000000000000000000000000",
+   "question": "49ers vs. Chargers: O/U 28.5",
+   "slug": "nfl-sf-lac-2026-12-18-total-28pt5",
+   "outcomes": "[\"Over\", \"Under\"]",
+   "positionIds": [
+    "544603149092803806399087156014426695556711460964993017641323525790140203008",
+    "544603149092803806399087156014426695556711460964993017641323525790140203009"
+   ],
+   "clobTokenIds": "[\"544603149092803806399087156014426695556711460964993017641323525790140203008\", \"544603149092803806399087156014426695556711460964993017641323525790140203009\"]",
+   "line": 28.5,
+   "sportsMarketType": "totals",
+   "groupItemTitle": "O/U 28.5",
+   "gameStartTime": "2026-12-18 01:15:00+00",
+   "negRisk": false,
+   "comboStatus": "enabled",
+   "closed": false,
+   "outcomePrices": "[\"0.9655\", \"0.0345\"]",
+   "umaResolutionStatuses": "[]",
+   "endDate": "2026-12-18T01:15:00Z",
+   "events": [
+    {
+     "id": "1499053",
+     "slug": "nfl-sf-lac-2026-12-18",
+     "title": "49ers vs. Chargers",
+     "negRisk": false,
+     "gameId": 19663,
+     "startTime": "2026-12-18T01:15:00Z",
+     "eventDate": "2026-12-17"
+    }
+   ],
+   "tags": [
+    {
+     "slug": "sports"
+    },
+    {
+     "slug": "nfl"
+    },
+    {
+     "slug": "games"
+    }
+   ]
+  },
+  {
+   "id": "7681894",
+   "conditionId": "0x01ec09b612d87069b731359cc7396f6393000000000000000000000000000000",
+   "question": "49ers Team Total: O/U 10.5",
+   "slug": "nfl-sf-lac-2026-12-18-team-total-sf-10pt5",
+   "outcomes": "[\"Over\", \"Under\"]",
+   "positionIds": [
+    "869355780283038763423385891951321077696334632649003363541532867562410344448",
+    "869355780283038763423385891951321077696334632649003363541532867562410344449"
+   ],
+   "clobTokenIds": "[\"869355780283038763423385891951321077696334632649003363541532867562410344448\", \"869355780283038763423385891951321077696334632649003363541532867562410344449\"]",
+   "line": 10.5,
+   "sportsMarketType": "team_totals",
+   "groupItemTitle": "49ers O/U 10.5",
+   "gameStartTime": "2026-12-18 01:15:00+00",
+   "negRisk": false,
+   "comboStatus": "enabled",
+   "closed": false,
+   "outcomePrices": "[\"0.9805\", \"0.0195\"]",
+   "umaResolutionStatuses": "[]",
+   "endDate": "2026-12-18T01:15:00Z",
+   "events": [
+    {
+     "id": "1499053",
+     "slug": "nfl-sf-lac-2026-12-18",
+     "title": "49ers vs. Chargers",
+     "negRisk": false,
+     "gameId": 19663,
+     "startTime": "2026-12-18T01:15:00Z",
+     "eventDate": "2026-12-17"
+    }
+   ],
+   "tags": [
+    {
+     "slug": "sports"
+    },
+    {
+     "slug": "nfl"
+    },
+    {
+     "slug": "games"
+    }
+   ]
+  },
+  {
+   "id": "7681895",
+   "conditionId": "0x0145068e0642662187befa38ac55b85690000000000000000000000000000000",
+   "question": "49ers Team Total: O/U 12.5",
+   "slug": "nfl-sf-lac-2026-12-18-team-total-sf-12pt5",
+   "outcomes": "[\"Over\", \"Under\"]",
+   "positionIds": [
+    "574270535502671079248644215395241447517134007738924132516846352520647278592",
+    "574270535502671079248644215395241447517134007738924132516846352520647278593"
+   ],
+   "clobTokenIds": "[\"574270535502671079248644215395241447517134007738924132516846352520647278592\", \"574270535502671079248644215395241447517134007738924132516846352520647278593\"]",
+   "line": 12.5,
+   "sportsMarketType": "team_totals",
+   "groupItemTitle": "49ers O/U 12.5",
+   "gameStartTime": "2026-12-18 01:15:00+00",
+   "negRisk": false,
+   "comboStatus": "enabled",
+   "closed": false,
+   "outcomePrices": "[\"0.865\", \"0.135\"]",
+   "umaResolutionStatuses": "[]",
+   "endDate": "2026-12-18T01:15:00Z",
+   "events": [
+    {
+     "id": "1499053",
+     "slug": "nfl-sf-lac-2026-12-18",
+     "title": "49ers vs. Chargers",
+     "negRisk": false,
+     "gameId": 19663,
+     "startTime": "2026-12-18T01:15:00Z",
+     "eventDate": "2026-12-17"
+    }
+   ],
+   "tags": [
+    {
+     "slug": "sports"
+    },
+    {
+     "slug": "nfl"
+    },
+    {
+     "slug": "games"
+    }
+   ]
+  },
+  {
+   "id": "7681896",
+   "conditionId": "0x0171c8a3e919969b2e15ccba93e3352fd6000000000000000000000000000000",
+   "question": "49ers Team Total: O/U 13.5",
+   "slug": "nfl-sf-lac-2026-12-18-team-total-sf-13pt5",
+   "outcomes": "[\"Over\", \"Under\"]",
+   "positionIds": [
+    "653351335192179052972504848145051955378370603901848309844374689389918289920",
+    "653351335192179052972504848145051955378370603901848309844374689389918289921"
+   ],
+   "clobTokenIds": "[\"653351335192179052972504848145051955378370603901848309844374689389918289920\", \"653351335192179052972504848145051955378370603901848309844374689389918289921\"]",
+   "line": 13.5,
+   "sportsMarketType": "team_totals",
+   "groupItemTitle": "49ers O/U 13.5",
+   "gameStartTime": "2026-12-18 01:15:00+00",
+   "negRisk": false,
+   "comboStatus": "enabled",
+   "closed": false,
+   "outcomePrices": "[\"0.855\", \"0.145\"]",
+   "umaResolutionStatuses": "[]",
+   "endDate": "2026-12-18T01:15:00Z",
+   "events": [
+    {
+     "id": "1499053",
+     "slug": "nfl-sf-lac-2026-12-18",
+     "title": "49ers vs. Chargers",
+     "negRisk": false,
+     "gameId": 19663,
+     "startTime": "2026-12-18T01:15:00Z",
+     "eventDate": "2026-12-17"
+    }
+   ],
+   "tags": [
+    {
+     "slug": "sports"
+    },
+    {
+     "slug": "nfl"
+    },
+    {
+     "slug": "games"
+    }
+   ]
+  }
+ ],
+ "politics": [
+  {
+   "id": "1105742",
+   "conditionId": "0xa01d48a973e40770719dab42faf1aeae5da4376d9eca46e77265c7551d1be0f7",
+   "question": "Will Delcy Rodr\u00edguez be the leader of Venezuela end of 2026?",
+   "slug": "will-delcy-rodrguez-be-the-leader-of-venezuela-end-of-2026",
+   "outcomes": "[\"Yes\", \"No\"]",
+   "positionIds": [
+    "1144926578546976989723827182788077007959108219510100383333548200079518597632",
+    "1144926578546976989723827182788077007959108219510100383333548200079518597633"
+   ],
+   "clobTokenIds": "[\"38667196958602416137463628517439560119304765709104570192447644733106171420112\", \"6638895201070039547671726076818069674458322142629985177641367819559425166288\"]",
+   "groupItemTitle": "Delcy Rodr\u00edguez",
+   "negRisk": true,
+   "comboStatus": "enabled",
+   "closed": false,
+   "outcomePrices": "[\"0.156\", \"0.844\"]",
+   "umaResolutionStatuses": "[]",
+   "endDate": "2027-01-01T04:59:00Z",
+   "events": [
+    {
+     "id": "143443",
+     "slug": "venezuela-leader-end-of-2026",
+     "title": "Venezuela leader end of 2026?",
+     "negRisk": true
+    }
+   ],
+   "tags": [
+    {
+     "slug": "politics"
+    },
+    {
+     "slug": "trump"
+    },
+    {
+     "slug": "venezuela"
+    },
+    {
+     "slug": "geopolitics"
+    },
+    {
+     "slug": "maduro"
+    },
+    {
+     "slug": "trump-machado"
+    },
+    {
+     "slug": "rewards-20-4pt5-50"
+    }
+   ]
+  }
+ ],
+ "epl-liv-tot-2026-12-19": [
+  {
+   "id": "7748172",
+   "conditionId": "0x028a8bb3b6ba56e9ad861a2c38724d3077000300000000000000000000000000",
+   "question": "Will Liverpool FC win on 2026-12-19?",
+   "slug": "epl-liv-tot-2026-12-19-liv",
+   "outcomes": "[\"Yes\", \"No\"]",
+   "positionIds": [
+    "1149414779922099831644266829839810594666181992733513907149153844104657895424",
+    "1149414779922099831644266829839810594666181992733513907149153844104657895425"
+   ],
+   "clobTokenIds": "[\"1149414779922099831644266829839810594666181992733513907149153844104657895424\", \"1149414779922099831644266829839810594666181992733513907149153844104657895425\"]",
+   "sportsMarketType": "moneyline",
+   "groupItemTitle": "Liverpool FC",
+   "gameStartTime": "2026-12-19 17:30:00+00",
+   "negRisk": true,
+   "comboStatus": "enabled",
+   "closed": false,
+   "outcomePrices": "[\"0.525\", \"0.475\"]",
+   "umaResolutionStatuses": "[]",
+   "endDate": "2026-12-19T17:30:00Z",
+   "events": [
+    {
+     "id": "1545627",
+     "slug": "epl-liv-tot-2026-12-19",
+     "title": "Liverpool FC vs. Tottenham Hotspur FC",
+     "negRisk": true,
+     "gameId": 90114219,
+     "startTime": "2026-12-19T17:30:00Z",
+     "eventDate": "2026-12-19"
+    }
+   ],
+   "tags": [
+    {
+     "slug": "sports"
+    },
+    {
+     "slug": "games"
+    },
+    {
+     "slug": "soccer"
+    },
+    {
+     "slug": "premier-league"
+    },
+    {
+     "slug": "EPL"
+    }
+   ]
+  },
+  {
+   "id": "7748173",
+   "conditionId": "0x028a8bb3b6ba56e9ad861a2c38724d3077000300000000000000000000000100",
+   "question": "Will Liverpool FC vs. Tottenham Hotspur FC end in a draw?",
+   "slug": "epl-liv-tot-2026-12-19-draw",
+   "outcomes": "[\"Yes\", \"No\"]",
+   "positionIds": [
+    "1149414779922099831644266829839810594666181992733513907149153844104657895680",
+    "1149414779922099831644266829839810594666181992733513907149153844104657895681"
+   ],
+   "clobTokenIds": "[\"1149414779922099831644266829839810594666181992733513907149153844104657895680\", \"1149414779922099831644266829839810594666181992733513907149153844104657895681\"]",
+   "sportsMarketType": "moneyline",
+   "groupItemTitle": "Draw (Liverpool FC vs. Tottenham Hotspur FC)",
+   "gameStartTime": "2026-12-19 17:30:00+00",
+   "negRisk": true,
+   "comboStatus": "enabled",
+   "closed": false,
+   "outcomePrices": "[\"0.245\", \"0.755\"]",
+   "umaResolutionStatuses": "[]",
+   "endDate": "2026-12-19T17:30:00Z",
+   "events": [
+    {
+     "id": "1545627",
+     "slug": "epl-liv-tot-2026-12-19",
+     "title": "Liverpool FC vs. Tottenham Hotspur FC",
+     "negRisk": true,
+     "gameId": 90114219,
+     "startTime": "2026-12-19T17:30:00Z",
+     "eventDate": "2026-12-19"
+    }
+   ],
+   "tags": [
+    {
+     "slug": "sports"
+    },
+    {
+     "slug": "games"
+    },
+    {
+     "slug": "soccer"
+    },
+    {
+     "slug": "premier-league"
+    },
+    {
+     "slug": "EPL"
+    }
+   ]
+  },
+  {
+   "id": "7748174",
+   "conditionId": "0x028a8bb3b6ba56e9ad861a2c38724d3077000300000000000000000000000200",
+   "question": "Will Tottenham Hotspur FC win on 2026-12-19?",
+   "slug": "epl-liv-tot-2026-12-19-tot",
+   "outcomes": "[\"Yes\", \"No\"]",
+   "positionIds": [
+    "1149414779922099831644266829839810594666181992733513907149153844104657895936",
+    "1149414779922099831644266829839810594666181992733513907149153844104657895937"
+   ],
+   "clobTokenIds": "[\"1149414779922099831644266829839810594666181992733513907149153844104657895936\", \"1149414779922099831644266829839810594666181992733513907149153844104657895937\"]",
+   "sportsMarketType": "moneyline",
+   "groupItemTitle": "Tottenham Hotspur FC",
+   "gameStartTime": "2026-12-19 17:30:00+00",
+   "negRisk": true,
+   "comboStatus": "enabled",
+   "closed": false,
+   "outcomePrices": "[\"0.225\", \"0.775\"]",
+   "umaResolutionStatuses": "[]",
+   "endDate": "2026-12-19T17:30:00Z",
+   "events": [
+    {
+     "id": "1545627",
+     "slug": "epl-liv-tot-2026-12-19",
+     "title": "Liverpool FC vs. Tottenham Hotspur FC",
+     "negRisk": true,
+     "gameId": 90114219,
+     "startTime": "2026-12-19T17:30:00Z",
+     "eventDate": "2026-12-19"
+    }
+   ],
+   "tags": [
+    {
+     "slug": "sports"
+    },
+    {
+     "slug": "games"
+    },
+    {
+     "slug": "soccer"
+    },
+    {
+     "slug": "premier-league"
+    },
+    {
+     "slug": "EPL"
+    }
+   ]
+  },
+  {
+   "id": "7748450",
+   "conditionId": "0x010c15fb3b56e2ebe293d7966fb7e04389000000000000000000000000000000",
+   "question": "Spread: Liverpool FC (-1.5)",
+   "slug": "epl-liv-tot-2026-12-19-spread-home-1pt5",
+   "outcomes": "[\"Liverpool FC\", \"Tottenham Hotspur FC\"]",
+   "positionIds": [
+    "473666723229671262078302953714666583616342989294867230768177488887269031936",
+    "473666723229671262078302953714666583616342989294867230768177488887269031937"
+   ],
+   "clobTokenIds": "[\"473666723229671262078302953714666583616342989294867230768177488887269031936\", \"473666723229671262078302953714666583616342989294867230768177488887269031937\"]",
+   "line": -1.5,
+   "sportsMarketType": "spreads",
+   "groupItemTitle": "Liverpool FC (-1.5)",
+   "gameStartTime": "2026-12-19 17:30:00+00",
+   "negRisk": false,
+   "comboStatus": "enabled",
+   "closed": false,
+   "outcomePrices": "[\"0.285\", \"0.715\"]",
+   "umaResolutionStatuses": "[]",
+   "endDate": "2026-12-19T17:30:00Z",
+   "events": [
+    {
+     "id": "1545677",
+     "slug": "epl-liv-tot-2026-12-19-more-markets",
+     "title": "Liverpool FC vs. Tottenham Hotspur FC - More Markets",
+     "negRisk": false,
+     "gameId": 90114219,
+     "startTime": "2026-12-19T17:30:00Z",
+     "eventDate": "2026-12-19"
+    }
+   ],
+   "tags": [
+    {
+     "slug": "sports"
+    },
+    {
+     "slug": "premier-league"
+    },
+    {
+     "slug": "EPL"
+    },
+    {
+     "slug": "soccer"
+    },
+    {
+     "slug": "games"
+    }
+   ]
+  },
+  {
+   "id": "7748451",
+   "conditionId": "0x01f425c4d0a7c1bde2844cf3ff086124f8000000000000000000000000000000",
+   "question": "Spread: Tottenham Hotspur FC (-1.5)",
+   "slug": "epl-liv-tot-2026-12-19-spread-away-1pt5",
+   "outcomes": "[\"Tottenham Hotspur FC\", \"Liverpool FC\"]",
+   "positionIds": [
+    "883684203127537990474184505266015240281378172948515350596914049214364778496",
+    "883684203127537990474184505266015240281378172948515350596914049214364778497"
+   ],
+   "clobTokenIds": "[\"883684203127537990474184505266015240281378172948515350596914049214364778496\", \"883684203127537990474184505266015240281378172948515350596914049214364778497\"]",
+   "line": -1.5,
+   "sportsMarketType": "spreads",
+   "groupItemTitle": "Tottenham Hotspur FC (-1.5)",
+   "gameStartTime": "2026-12-19 17:30:00+00",
+   "negRisk": false,
+   "comboStatus": "enabled",
+   "closed": false,
+   "outcomePrices": "[\"0.085\", \"0.915\"]",
+   "umaResolutionStatuses": "[]",
+   "endDate": "2026-12-19T17:30:00Z",
+   "events": [
+    {
+     "id": "1545677",
+     "slug": "epl-liv-tot-2026-12-19-more-markets",
+     "title": "Liverpool FC vs. Tottenham Hotspur FC - More Markets",
+     "negRisk": false,
+     "gameId": 90114219,
+     "startTime": "2026-12-19T17:30:00Z",
+     "eventDate": "2026-12-19"
+    }
+   ],
+   "tags": [
+    {
+     "slug": "sports"
+    },
+    {
+     "slug": "premier-league"
+    },
+    {
+     "slug": "EPL"
+    },
+    {
+     "slug": "soccer"
+    },
+    {
+     "slug": "games"
+    }
+   ]
+  },
+  {
+   "id": "7748452",
+   "conditionId": "0x01cfecf729706e1ca0c14c6e2fb5099fec000000000000000000000000000000",
+   "question": "Spread: Liverpool FC (-2.5)",
+   "slug": "epl-liv-tot-2026-12-19-spread-home-2pt5",
+   "outcomes": "[\"Liverpool FC\", \"Tottenham Hotspur FC\"]",
+   "positionIds": [
+    "819685666601116332760189039624310537794670368782149190159994000483693887488",
+    "819685666601116332760189039624310537794670368782149190159994000483693887489"
+   ],
+   "clobTokenIds": "[\"819685666601116332760189039624310537794670368782149190159994000483693887488\", \"819685666601116332760189039624310537794670368782149190159994000483693887489\"]",
+   "line": -2.5,
+   "sportsMarketType": "spreads",
+   "groupItemTitle": "Liverpool FC (-2.5)",
+   "gameStartTime": "2026-12-19 17:30:00+00",
+   "negRisk": false,
+   "comboStatus": "enabled",
+   "closed": false,
+   "outcomePrices": "[\"0.13\", \"0.87\"]",
+   "umaResolutionStatuses": "[]",
+   "endDate": "2026-12-19T17:30:00Z",
+   "events": [
+    {
+     "id": "1545677",
+     "slug": "epl-liv-tot-2026-12-19-more-markets",
+     "title": "Liverpool FC vs. Tottenham Hotspur FC - More Markets",
+     "negRisk": false,
+     "gameId": 90114219,
+     "startTime": "2026-12-19T17:30:00Z",
+     "eventDate": "2026-12-19"
+    }
+   ],
+   "tags": [
+    {
+     "slug": "sports"
+    },
+    {
+     "slug": "premier-league"
+    },
+    {
+     "slug": "EPL"
+    },
+    {
+     "slug": "soccer"
+    },
+    {
+     "slug": "games"
+    }
+   ]
+  },
+  {
+   "id": "7748460",
+   "conditionId": "0x0190bf80d9a4f35fad612a0eaccedc607c000000000000000000000000000000",
+   "question": "Liverpool FC vs. Tottenham Hotspur FC: O/U 0.5",
+   "slug": "epl-liv-tot-2026-12-19-total-0pt5",
+   "outcomes": "[\"Over\", \"Under\"]",
+   "positionIds": [
+    "708060533257388190246365660439455341002860857815673525848037737544885993472",
+    "708060533257388190246365660439455341002860857815673525848037737544885993473"
+   ],
+   "clobTokenIds": "[\"708060533257388190246365660439455341002860857815673525848037737544885993472\", \"708060533257388190246365660439455341002860857815673525848037737544885993473\"]",
+   "line": 0.5,
+   "sportsMarketType": "totals",
+   "groupItemTitle": "O/U 0.5",
+   "gameStartTime": "2026-12-19 17:30:00+00",
+   "negRisk": false,
+   "comboStatus": "enabled",
+   "closed": false,
+   "outcomePrices": "[\"0.95\", \"0.05\"]",
+   "umaResolutionStatuses": "[]",
+   "endDate": "2026-12-19T17:30:00Z",
+   "events": [
+    {
+     "id": "1545677",
+     "slug": "epl-liv-tot-2026-12-19-more-markets",
+     "title": "Liverpool FC vs. Tottenham Hotspur FC - More Markets",
+     "negRisk": false,
+     "gameId": 90114219,
+     "startTime": "2026-12-19T17:30:00Z",
+     "eventDate": "2026-12-19"
+    }
+   ],
+   "tags": [
+    {
+     "slug": "sports"
+    },
+    {
+     "slug": "premier-league"
+    },
+    {
+     "slug": "EPL"
+    },
+    {
+     "slug": "soccer"
+    },
+    {
+     "slug": "games"
+    }
+   ]
+  },
+  {
+   "id": "7748461",
+   "conditionId": "0x019e00b45f71e3bc85f403851be9040b8f000000000000000000000000000000",
+   "question": "Liverpool FC vs. Tottenham Hotspur FC: O/U 1.5",
+   "slug": "epl-liv-tot-2026-12-19-total-1pt5",
+   "outcomes": "[\"Over\", \"Under\"]",
+   "positionIds": [
+    "731479547660170370135600440785036772611296053380117221182016997571877142528",
+    "731479547660170370135600440785036772611296053380117221182016997571877142529"
+   ],
+   "clobTokenIds": "[\"731479547660170370135600440785036772611296053380117221182016997571877142528\", \"731479547660170370135600440785036772611296053380117221182016997571877142529\"]",
+   "line": 1.5,
+   "sportsMarketType": "totals",
+   "groupItemTitle": "O/U 1.5",
+   "gameStartTime": "2026-12-19 17:30:00+00",
+   "negRisk": false,
+   "comboStatus": "enabled",
+   "closed": false,
+   "outcomePrices": "[\"0.815\", \"0.185\"]",
+   "umaResolutionStatuses": "[]",
+   "endDate": "2026-12-19T17:30:00Z",
+   "events": [
+    {
+     "id": "1545677",
+     "slug": "epl-liv-tot-2026-12-19-more-markets",
+     "title": "Liverpool FC vs. Tottenham Hotspur FC - More Markets",
+     "negRisk": false,
+     "gameId": 90114219,
+     "startTime": "2026-12-19T17:30:00Z",
+     "eventDate": "2026-12-19"
+    }
+   ],
+   "tags": [
+    {
+     "slug": "sports"
+    },
+    {
+     "slug": "premier-league"
+    },
+    {
+     "slug": "EPL"
+    },
+    {
+     "slug": "soccer"
+    },
+    {
+     "slug": "games"
+    }
+   ]
+  },
+  {
+   "id": "7748462",
+   "conditionId": "0x01b7f56cff1c8bffeb3708f38f3fd1c92e000000000000000000000000000000",
+   "question": "Liverpool FC vs. Tottenham Hotspur FC: O/U 2.5",
+   "slug": "epl-liv-tot-2026-12-19-total-2pt5",
+   "outcomes": "[\"Over\", \"Under\"]",
+   "positionIds": [
+    "777339727833292339283967051761634079852782442310477498912162334972651241472",
+    "777339727833292339283967051761634079852782442310477498912162334972651241473"
+   ],
+   "clobTokenIds": "[\"777339727833292339283967051761634079852782442310477498912162334972651241472\", \"777339727833292339283967051761634079852782442310477498912162334972651241473\"]",
+   "line": 2.5,
+   "sportsMarketType": "totals",
+   "groupItemTitle": "O/U 2.5",
+   "gameStartTime": "2026-12-19 17:30:00+00",
+   "negRisk": false,
+   "comboStatus": "enabled",
+   "closed": false,
+   "outcomePrices": "[\"0.595\", \"0.405\"]",
+   "umaResolutionStatuses": "[]",
+   "endDate": "2026-12-19T17:30:00Z",
+   "events": [
+    {
+     "id": "1545677",
+     "slug": "epl-liv-tot-2026-12-19-more-markets",
+     "title": "Liverpool FC vs. Tottenham Hotspur FC - More Markets",
+     "negRisk": false,
+     "gameId": 90114219,
+     "startTime": "2026-12-19T17:30:00Z",
+     "eventDate": "2026-12-19"
+    }
+   ],
+   "tags": [
+    {
+     "slug": "sports"
+    },
+    {
+     "slug": "premier-league"
+    },
+    {
+     "slug": "EPL"
+    },
+    {
+     "slug": "soccer"
+    },
+    {
+     "slug": "games"
+    }
+   ]
+  },
+  {
+   "id": "7748469",
+   "conditionId": "0x01f882d1d365aeadf8078e66a1125b691f000000000000000000000000000000",
+   "question": "Liverpool FC vs. Tottenham Hotspur FC: Both Teams to Score",
+   "slug": "epl-liv-tot-2026-12-19-btts",
+   "outcomes": "[\"Yes\", \"No\"]",
+   "positionIds": [
+    "891393804564965141263959727526733358079872292163783121268407309265212014592",
+    "891393804564965141263959727526733358079872292163783121268407309265212014593"
+   ],
+   "clobTokenIds": "[\"891393804564965141263959727526733358079872292163783121268407309265212014592\", \"891393804564965141263959727526733358079872292163783121268407309265212014593\"]",
+   "sportsMarketType": "both_teams_to_score",
+   "groupItemTitle": "Both Teams to Score",
+   "gameStartTime": "2026-12-19 17:30:00+00",
+   "negRisk": false,
+   "comboStatus": "enabled",
+   "closed": false,
+   "outcomePrices": "[\"0.605\", \"0.395\"]",
+   "umaResolutionStatuses": "[]",
+   "endDate": "2026-12-19T17:30:00Z",
+   "events": [
+    {
+     "id": "1545677",
+     "slug": "epl-liv-tot-2026-12-19-more-markets",
+     "title": "Liverpool FC vs. Tottenham Hotspur FC - More Markets",
+     "negRisk": false,
+     "gameId": 90114219,
+     "startTime": "2026-12-19T17:30:00Z",
+     "eventDate": "2026-12-19"
+    }
+   ],
+   "tags": [
+    {
+     "slug": "sports"
+    },
+    {
+     "slug": "premier-league"
+    },
+    {
+     "slug": "EPL"
+    },
+    {
+     "slug": "soccer"
+    },
+    {
+     "slug": "games"
+    }
+   ]
+  },
+  {
+   "id": "7748470",
+   "conditionId": "0x01081222fa1681f3829d368c6f93880dba000000000000000000000000000000",
+   "question": "Liverpool FC vs. Tottenham Hotspur FC: Both Teams to Score in First Half",
+   "slug": "epl-liv-tot-2026-12-19-btts-first-half",
+   "outcomes": "[\"Yes\", \"No\"]",
+   "positionIds": [
+    "466572799511254392030560547442141295516235107644398812961683039145179480064",
+    "466572799511254392030560547442141295516235107644398812961683039145179480065"
+   ],
+   "clobTokenIds": "[\"466572799511254392030560547442141295516235107644398812961683039145179480064\", \"466572799511254392030560547442141295516235107644398812961683039145179480065\"]",
+   "sportsMarketType": "both_teams_to_score_first_half",
+   "groupItemTitle": "Both Teams to Score in First Half",
+   "gameStartTime": "2026-12-19 17:30:00+00",
+   "negRisk": false,
+   "comboStatus": "enabled",
+   "closed": false,
+   "outcomePrices": "[\"0.235\", \"0.765\"]",
+   "umaResolutionStatuses": "[]",
+   "endDate": "2026-12-19T17:30:00Z",
+   "events": [
+    {
+     "id": "1545677",
+     "slug": "epl-liv-tot-2026-12-19-more-markets",
+     "title": "Liverpool FC vs. Tottenham Hotspur FC - More Markets",
+     "negRisk": false,
+     "gameId": 90114219,
+     "startTime": "2026-12-19T17:30:00Z",
+     "eventDate": "2026-12-19"
+    }
+   ],
+   "tags": [
+    {
+     "slug": "sports"
+    },
+    {
+     "slug": "premier-league"
+    },
+    {
+     "slug": "EPL"
+    },
+    {
+     "slug": "soccer"
+    },
+    {
+     "slug": "games"
+    }
+   ]
+  },
+  {
+   "id": "7748471",
+   "conditionId": "0x01fd35c0b33d325a54808361e941c900f7000000000000000000000000000000",
+   "question": "Liverpool FC vs. Tottenham Hotspur FC: 1st Half O/U 0.5",
+   "slug": "epl-liv-tot-2026-12-19-first-half-total-0pt5",
+   "outcomes": "[\"Over\", \"Under\"]",
+   "positionIds": [
+    "899696143714412683645710118657890988106914501378425866197147035709965598720",
+    "899696143714412683645710118657890988106914501378425866197147035709965598721"
+   ],
+   "clobTokenIds": "[\"899696143714412683645710118657890988106914501378425866197147035709965598720\", \"899696143714412683645710118657890988106914501378425866197147035709965598721\"]",
+   "line": 0.5,
+   "sportsMarketType": "first_half_totals",
+   "groupItemTitle": "1st Half O/U 0.5",
+   "gameStartTime": "2026-12-19 17:30:00+00",
+   "negRisk": false,
+   "comboStatus": "enabled",
+   "closed": false,
+   "outcomePrices": "[\"0.74\", \"0.26\"]",
+   "umaResolutionStatuses": "[]",
+   "endDate": "2026-12-19T17:30:00Z",
+   "events": [
+    {
+     "id": "1545677",
+     "slug": "epl-liv-tot-2026-12-19-more-markets",
+     "title": "Liverpool FC vs. Tottenham Hotspur FC - More Markets",
+     "negRisk": false,
+     "gameId": 90114219,
+     "startTime": "2026-12-19T17:30:00Z",
+     "eventDate": "2026-12-19"
+    }
+   ],
+   "tags": [
+    {
+     "slug": "sports"
+    },
+    {
+     "slug": "premier-league"
+    },
+    {
+     "slug": "EPL"
+    },
+    {
+     "slug": "soccer"
+    },
+    {
+     "slug": "games"
+    }
+   ]
+  },
+  {
+   "id": "7748472",
+   "conditionId": "0x015c9fb7509e02908c2aeca67575afaa93000000000000000000000000000000",
+   "question": "Liverpool FC vs. Tottenham Hotspur FC: 1st Half O/U 1.5",
+   "slug": "epl-liv-tot-2026-12-19-first-half-total-1pt5",
+   "outcomes": "[\"Over\", \"Under\"]",
+   "positionIds": [
+    "615965098372242419618674422362676380634361827347734320479071760909204455424",
+    "615965098372242419618674422362676380634361827347734320479071760909204455425"
+   ],
+   "clobTokenIds": "[\"615965098372242419618674422362676380634361827347734320479071760909204455424\", \"615965098372242419618674422362676380634361827347734320479071760909204455425\"]",
+   "line": 1.5,
+   "sportsMarketType": "first_half_totals",
+   "groupItemTitle": "1st Half O/U 1.5",
+   "gameStartTime": "2026-12-19 17:30:00+00",
+   "negRisk": false,
+   "comboStatus": "enabled",
+   "closed": false,
+   "outcomePrices": "[\"0.39\", \"0.61\"]",
+   "umaResolutionStatuses": "[]",
+   "endDate": "2026-12-19T17:30:00Z",
+   "events": [
+    {
+     "id": "1545677",
+     "slug": "epl-liv-tot-2026-12-19-more-markets",
+     "title": "Liverpool FC vs. Tottenham Hotspur FC - More Markets",
+     "negRisk": false,
+     "gameId": 90114219,
+     "startTime": "2026-12-19T17:30:00Z",
+     "eventDate": "2026-12-19"
+    }
+   ],
+   "tags": [
+    {
+     "slug": "sports"
+    },
+    {
+     "slug": "premier-league"
+    },
+    {
+     "slug": "EPL"
+    },
+    {
+     "slug": "soccer"
+    },
+    {
+     "slug": "games"
+    }
+   ]
+  },
+  {
+   "id": "7748473",
+   "conditionId": "0x0126cb31f83b2d24e639bb3d2857d9eed3000000000000000000000000000000",
+   "question": "Liverpool FC vs. Tottenham Hotspur FC: 1st Half O/U 2.5",
+   "slug": "epl-liv-tot-2026-12-19-first-half-total-2pt5",
+   "outcomes": "[\"Over\", \"Under\"]",
+   "positionIds": [
+    "520855438732422237583126038169669781442733871723023354051567343023656271872",
+    "520855438732422237583126038169669781442733871723023354051567343023656271873"
+   ],
+   "clobTokenIds": "[\"520855438732422237583126038169669781442733871723023354051567343023656271872\", \"520855438732422237583126038169669781442733871723023354051567343023656271873\"]",
+   "line": 2.5,
+   "sportsMarketType": "first_half_totals",
+   "groupItemTitle": "1st Half O/U 2.5",
+   "gameStartTime": "2026-12-19 17:30:00+00",
+   "negRisk": false,
+   "comboStatus": "enabled",
+   "closed": false,
+   "outcomePrices": "[\"0.155\", \"0.845\"]",
+   "umaResolutionStatuses": "[]",
+   "endDate": "2026-12-19T17:30:00Z",
+   "events": [
+    {
+     "id": "1545677",
+     "slug": "epl-liv-tot-2026-12-19-more-markets",
+     "title": "Liverpool FC vs. Tottenham Hotspur FC - More Markets",
+     "negRisk": false,
+     "gameId": 90114219,
+     "startTime": "2026-12-19T17:30:00Z",
+     "eventDate": "2026-12-19"
+    }
+   ],
+   "tags": [
+    {
+     "slug": "sports"
+    },
+    {
+     "slug": "premier-league"
+    },
+    {
+     "slug": "EPL"
+    },
+    {
+     "slug": "soccer"
+    },
+    {
+     "slug": "games"
+    }
+   ]
+  },
+  {
+   "id": "7748476",
+   "conditionId": "0x0174f4c9b3a85301b5378d09b80bf6db66000000000000000000000000000000",
+   "question": "Liverpool FC vs. Tottenham Hotspur FC: Liverpool FC O/U 0.5",
+   "slug": "epl-liv-tot-2026-12-19-team-total-home-0pt5",
+   "outcomes": "[\"Over\", \"Under\"]",
+   "positionIds": [
+    "658956572075600752105149591390857754092628013451866657788821663784460353536",
+    "658956572075600752105149591390857754092628013451866657788821663784460353537"
+   ],
+   "clobTokenIds": "[\"658956572075600752105149591390857754092628013451866657788821663784460353536\", \"658956572075600752105149591390857754092628013451866657788821663784460353537\"]",
+   "line": 0.5,
+   "sportsMarketType": "soccer_team_totals",
+   "groupItemTitle": "Liverpool FC O/U 0.5",
+   "gameStartTime": "2026-12-19 17:30:00+00",
+   "negRisk": false,
+   "comboStatus": "enabled",
+   "closed": false,
+   "outcomePrices": "[\"0.835\", \"0.165\"]",
+   "umaResolutionStatuses": "[]",
+   "endDate": "2026-12-19T17:30:00Z",
+   "events": [
+    {
+     "id": "1545677",
+     "slug": "epl-liv-tot-2026-12-19-more-markets",
+     "title": "Liverpool FC vs. Tottenham Hotspur FC - More Markets",
+     "negRisk": false,
+     "gameId": 90114219,
+     "startTime": "2026-12-19T17:30:00Z",
+     "eventDate": "2026-12-19"
+    }
+   ],
+   "tags": [
+    {
+     "slug": "sports"
+    },
+    {
+     "slug": "premier-league"
+    },
+    {
+     "slug": "EPL"
+    },
+    {
+     "slug": "soccer"
+    },
+    {
+     "slug": "games"
+    }
+   ]
+  },
+  {
+   "id": "7748477",
+   "conditionId": "0x015f47ec130d4e39107ddd614b8d3d6457000000000000000000000000000000",
+   "question": "Liverpool FC vs. Tottenham Hotspur FC: Liverpool FC O/U 1.5",
+   "slug": "epl-liv-tot-2026-12-19-team-total-home-1pt5",
+   "outcomes": "[\"Over\", \"Under\"]",
+   "positionIds": [
+    "620659708281655608144142725010587411596506121439870495022968644141368475648",
+    "620659708281655608144142725010587411596506121439870495022968644141368475649"
+   ],
+   "clobTokenIds": "[\"620659708281655608144142725010587411596506121439870495022968644141368475648\", \"620659708281655608144142725010587411596506121439870495022968644141368475649\"]",
+   "line": 1.5,
+   "sportsMarketType": "soccer_team_totals",
+   "groupItemTitle": "Liverpool FC O/U 1.5",
+   "gameStartTime": "2026-12-19 17:30:00+00",
+   "negRisk": false,
+   "comboStatus": "enabled",
+   "closed": false,
+   "outcomePrices": "[\"0.55\", \"0.45\"]",
+   "umaResolutionStatuses": "[]",
+   "endDate": "2026-12-19T17:30:00Z",
+   "events": [
+    {
+     "id": "1545677",
+     "slug": "epl-liv-tot-2026-12-19-more-markets",
+     "title": "Liverpool FC vs. Tottenham Hotspur FC - More Markets",
+     "negRisk": false,
+     "gameId": 90114219,
+     "startTime": "2026-12-19T17:30:00Z",
+     "eventDate": "2026-12-19"
+    }
+   ],
+   "tags": [
+    {
+     "slug": "sports"
+    },
+    {
+     "slug": "premier-league"
+    },
+    {
+     "slug": "EPL"
+    },
+    {
+     "slug": "soccer"
+    },
+    {
+     "slug": "games"
+    }
+   ]
+  },
+  {
+   "id": "7748478",
+   "conditionId": "0x010c451508f2864948ac6c57fb76b81905000000000000000000000000000000",
+   "question": "Liverpool FC vs. Tottenham Hotspur FC: Liverpool FC O/U 2.5",
+   "slug": "epl-liv-tot-2026-12-19-team-total-home-2pt5",
+   "outcomes": "[\"Over\", \"Under\"]",
+   "positionIds": [
+    "473991800959682708167789989744582195590445207331628006741354973474693578752",
+    "473991800959682708167789989744582195590445207331628006741354973474693578753"
+   ],
+   "clobTokenIds": "[\"473991800959682708167789989744582195590445207331628006741354973474693578752\", \"473991800959682708167789989744582195590445207331628006741354973474693578753\"]",
+   "line": 2.5,
+   "sportsMarketType": "soccer_team_totals",
+   "groupItemTitle": "Liverpool FC O/U 2.5",
+   "gameStartTime": "2026-12-19 17:30:00+00",
+   "negRisk": false,
+   "comboStatus": "enabled",
+   "closed": false,
+   "outcomePrices": "[\"0.29\", \"0.71\"]",
+   "umaResolutionStatuses": "[]",
+   "endDate": "2026-12-19T17:30:00Z",
+   "events": [
+    {
+     "id": "1545677",
+     "slug": "epl-liv-tot-2026-12-19-more-markets",
+     "title": "Liverpool FC vs. Tottenham Hotspur FC - More Markets",
+     "negRisk": false,
+     "gameId": 90114219,
+     "startTime": "2026-12-19T17:30:00Z",
+     "eventDate": "2026-12-19"
+    }
+   ],
+   "tags": [
+    {
+     "slug": "sports"
+    },
+    {
+     "slug": "premier-league"
+    },
+    {
+     "slug": "EPL"
+    },
+    {
+     "slug": "soccer"
+    },
+    {
+     "slug": "games"
+    }
+   ]
+  },
+  {
+   "id": "7748488",
+   "conditionId": "0x01f98e384ae2f358c7028e6a18ed54b6ee000000000000000000000000000000",
+   "question": "Liverpool FC vs. Tottenham Hotspur FC: Liverpool FC 1st Half O/U 0.5",
+   "slug": "epl-liv-tot-2026-12-19-first-half-team-total-home-0pt5",
+   "outcomes": "[\"Over\", \"Under\"]",
+   "positionIds": [
+    "893239333337813341104507727881616388920908403494220041724963342340281335808",
+    "893239333337813341104507727881616388920908403494220041724963342340281335809"
+   ],
+   "clobTokenIds": "[\"893239333337813341104507727881616388920908403494220041724963342340281335808\", \"893239333337813341104507727881616388920908403494220041724963342340281335809\"]",
+   "line": 0.5,
+   "sportsMarketType": "soccer_first_half_team_totals",
+   "groupItemTitle": "Liverpool FC 1st Half O/U 0.5",
+   "gameStartTime": "2026-12-19 17:30:00+00",
+   "negRisk": false,
+   "comboStatus": "enabled",
+   "closed": false,
+   "outcomePrices": "[\"0.555\", \"0.445\"]",
+   "umaResolutionStatuses": "[]",
+   "endDate": "2026-12-19T17:30:00Z",
+   "events": [
+    {
+     "id": "1545677",
+     "slug": "epl-liv-tot-2026-12-19-more-markets",
+     "title": "Liverpool FC vs. Tottenham Hotspur FC - More Markets",
+     "negRisk": false,
+     "gameId": 90114219,
+     "startTime": "2026-12-19T17:30:00Z",
+     "eventDate": "2026-12-19"
+    }
+   ],
+   "tags": [
+    {
+     "slug": "sports"
+    },
+    {
+     "slug": "premier-league"
+    },
+    {
+     "slug": "EPL"
+    },
+    {
+     "slug": "soccer"
+    },
+    {
+     "slug": "games"
+    }
+   ]
+  },
+  {
+   "id": "7748489",
+   "conditionId": "0x0125c72d4b36ad9f962895ed832cb9eb8b000000000000000000000000000000",
+   "question": "Liverpool FC vs. Tottenham Hotspur FC: Liverpool FC 1st Half O/U 1.5",
+   "slug": "epl-liv-tot-2026-12-19-first-half-team-total-home-1pt5",
+   "outcomes": "[\"Over\", \"Under\"]",
+   "positionIds": [
+    "519060858621593141228731091436317137939677759954336429145746405283109797888",
+    "519060858621593141228731091436317137939677759954336429145746405283109797889"
+   ],
+   "clobTokenIds": "[\"519060858621593141228731091436317137939677759954336429145746405283109797888\", \"519060858621593141228731091436317137939677759954336429145746405283109797889\"]",
+   "line": 1.5,
+   "sportsMarketType": "soccer_first_half_team_totals",
+   "groupItemTitle": "Liverpool FC 1st Half O/U 1.5",
+   "gameStartTime": "2026-12-19 17:30:00+00",
+   "negRisk": false,
+   "comboStatus": "enabled",
+   "closed": false,
+   "outcomePrices": "[\"0.3\", \"0.7\"]",
+   "umaResolutionStatuses": "[]",
+   "endDate": "2026-12-19T17:30:00Z",
+   "events": [
+    {
+     "id": "1545677",
+     "slug": "epl-liv-tot-2026-12-19-more-markets",
+     "title": "Liverpool FC vs. Tottenham Hotspur FC - More Markets",
+     "negRisk": false,
+     "gameId": 90114219,
+     "startTime": "2026-12-19T17:30:00Z",
+     "eventDate": "2026-12-19"
+    }
+   ],
+   "tags": [
+    {
+     "slug": "sports"
+    },
+    {
+     "slug": "premier-league"
+    },
+    {
+     "slug": "EPL"
+    },
+    {
+     "slug": "soccer"
+    },
+    {
+     "slug": "games"
+    }
+   ]
+  },
+  {
+   "id": "7748490",
+   "conditionId": "0x014030166e12365d2c46d91f6fd90c1bf8000000000000000000000000000000",
+   "question": "Liverpool FC vs. Tottenham Hotspur FC: Liverpool FC 1st Half O/U 2.5",
+   "slug": "epl-liv-tot-2026-12-19-first-half-team-total-home-2pt5",
+   "outcomes": "[\"Over\", \"Under\"]",
+   "positionIds": [
+    "565722949264399823402277655635245921675773287818642010866429301558693855232",
+    "565722949264399823402277655635245921675773287818642010866429301558693855233"
+   ],
+   "clobTokenIds": "[\"565722949264399823402277655635245921675773287818642010866429301558693855232\", \"565722949264399823402277655635245921675773287818642010866429301558693855233\"]",
+   "line": 2.5,
+   "sportsMarketType": "soccer_first_half_team_totals",
+   "groupItemTitle": "Liverpool FC 1st Half O/U 2.5",
+   "gameStartTime": "2026-12-19 17:30:00+00",
+   "negRisk": false,
+   "comboStatus": "enabled",
+   "closed": false,
+   "outcomePrices": "[\"0.17\", \"0.83\"]",
+   "umaResolutionStatuses": "[]",
+   "endDate": "2026-12-19T17:30:00Z",
+   "events": [
+    {
+     "id": "1545677",
+     "slug": "epl-liv-tot-2026-12-19-more-markets",
+     "title": "Liverpool FC vs. Tottenham Hotspur FC - More Markets",
+     "negRisk": false,
+     "gameId": 90114219,
+     "startTime": "2026-12-19T17:30:00Z",
+     "eventDate": "2026-12-19"
+    }
+   ],
+   "tags": [
+    {
+     "slug": "sports"
+    },
+    {
+     "slug": "premier-league"
+    },
+    {
+     "slug": "EPL"
+    },
+    {
+     "slug": "soccer"
+    },
+    {
+     "slug": "games"
+    }
+   ]
+  },
+  {
+   "id": "7749266",
+   "conditionId": "0x01165123f4bf6c51adbd371cc08907e13a000000000000000000000000000000",
+   "question": "1st Half Spread: Liverpool FC (-2.5)",
+   "slug": "epl-liv-tot-2026-12-19-first-half-spread-home-2pt5",
+   "outcomes": "[\"Liverpool FC\", \"Tottenham Hotspur FC\"]",
+   "positionIds": [
+    "491743494835560301317464294510243021007015488571052431125494296409949601792",
+    "491743494835560301317464294510243021007015488571052431125494296409949601793"
+   ],
+   "clobTokenIds": "[\"491743494835560301317464294510243021007015488571052431125494296409949601792\", \"491743494835560301317464294510243021007015488571052431125494296409949601793\"]",
+   "line": -2.5,
+   "sportsMarketType": "first_half_spreads",
+   "groupItemTitle": "Liverpool FC 1st Half (-2.5)",
+   "gameStartTime": "2026-12-19 17:30:00+00",
+   "negRisk": false,
+   "comboStatus": "enabled",
+   "closed": false,
+   "outcomePrices": "[\"0.475\", \"0.525\"]",
+   "umaResolutionStatuses": "[]",
+   "endDate": "2026-12-19T17:30:00Z",
+   "events": [
+    {
+     "id": "1545677",
+     "slug": "epl-liv-tot-2026-12-19-more-markets",
+     "title": "Liverpool FC vs. Tottenham Hotspur FC - More Markets",
+     "negRisk": false,
+     "gameId": 90114219,
+     "startTime": "2026-12-19T17:30:00Z",
+     "eventDate": "2026-12-19"
+    }
+   ],
+   "tags": [
+    {
+     "slug": "sports"
+    },
+    {
+     "slug": "premier-league"
+    },
+    {
+     "slug": "EPL"
+    },
+    {
+     "slug": "soccer"
+    },
+    {
+     "slug": "games"
+    }
+   ]
+  },
+  {
+   "id": "7749267",
+   "conditionId": "0x01aa7f09513653f4633497feaafd51542f000000000000000000000000000000",
+   "question": "1st Half Spread: Tottenham Hotspur FC (-2.5)",
+   "slug": "epl-liv-tot-2026-12-19-first-half-spread-away-2pt5",
+   "outcomes": "[\"Tottenham Hotspur FC\", \"Liverpool FC\"]",
+   "positionIds": [
+    "753553622573798976939222851201825178458225923193476243276786846513506549760",
+    "753553622573798976939222851201825178458225923193476243276786846513506549761"
+   ],
+   "clobTokenIds": "[\"753553622573798976939222851201825178458225923193476243276786846513506549760\", \"753553622573798976939222851201825178458225923193476243276786846513506549761\"]",
+   "line": -2.5,
+   "sportsMarketType": "first_half_spreads",
+   "groupItemTitle": "Tottenham Hotspur FC 1st Half (-2.5)",
+   "gameStartTime": "2026-12-19 17:30:00+00",
+   "negRisk": false,
+   "comboStatus": "enabled",
+   "closed": false,
+   "outcomePrices": "[\"0.475\", \"0.525\"]",
+   "umaResolutionStatuses": "[]",
+   "endDate": "2026-12-19T17:30:00Z",
+   "events": [
+    {
+     "id": "1545677",
+     "slug": "epl-liv-tot-2026-12-19-more-markets",
+     "title": "Liverpool FC vs. Tottenham Hotspur FC - More Markets",
+     "negRisk": false,
+     "gameId": 90114219,
+     "startTime": "2026-12-19T17:30:00Z",
+     "eventDate": "2026-12-19"
+    }
+   ],
+   "tags": [
+    {
+     "slug": "sports"
+    },
+    {
+     "slug": "premier-league"
+    },
+    {
+     "slug": "EPL"
+    },
+    {
+     "slug": "soccer"
+    },
+    {
+     "slug": "games"
+    }
+   ]
+  },
+  {
+   "id": "7749268",
+   "conditionId": "0x018746638a537b1d8754af0b5cb3f4c72e000000000000000000000000000000",
+   "question": "1st Half Spread: Liverpool FC (-1.5)",
+   "slug": "epl-liv-tot-2026-12-19-first-half-spread-home-1pt5",
+   "outcomes": "[\"Liverpool FC\", \"Tottenham Hotspur FC\"]",
+   "positionIds": [
+    "691323008174781968804531861179347983006001988595140078738989913757615915008",
+    "691323008174781968804531861179347983006001988595140078738989913757615915009"
+   ],
+   "clobTokenIds": "[\"691323008174781968804531861179347983006001988595140078738989913757615915008\", \"691323008174781968804531861179347983006001988595140078738989913757615915009\"]",
+   "line": -1.5,
+   "sportsMarketType": "first_half_spreads",
+   "groupItemTitle": "Liverpool FC 1st Half (-1.5)",
+   "gameStartTime": "2026-12-19 17:30:00+00",
+   "negRisk": false,
+   "comboStatus": "enabled",
+   "closed": false,
+   "outcomePrices": "[\"0.135\", \"0.865\"]",
+   "umaResolutionStatuses": "[]",
+   "endDate": "2026-12-19T17:30:00Z",
+   "events": [
+    {
+     "id": "1545677",
+     "slug": "epl-liv-tot-2026-12-19-more-markets",
+     "title": "Liverpool FC vs. Tottenham Hotspur FC - More Markets",
+     "negRisk": false,
+     "gameId": 90114219,
+     "startTime": "2026-12-19T17:30:00Z",
+     "eventDate": "2026-12-19"
+    }
+   ],
+   "tags": [
+    {
+     "slug": "sports"
+    },
+    {
+     "slug": "premier-league"
+    },
+    {
+     "slug": "EPL"
+    },
+    {
+     "slug": "soccer"
+    },
+    {
+     "slug": "games"
+    }
+   ]
+  },
+  {
+   "id": "7749156",
+   "conditionId": "0x0220e30872bdbae6a1aeb2cab3e445d84c002500000000000000000000000000",
+   "question": "Exact Score: Liverpool FC 0 - 0 Tottenham Hotspur FC?",
+   "slug": "epl-liv-tot-2026-12-19-exact-score-0-0",
+   "outcomes": "[\"Yes\", \"No\"]",
+   "positionIds": [
+    "962731727423387549201198763737696068664699950392782808033150338510679441408",
+    "962731727423387549201198763737696068664699950392782808033150338510679441409"
+   ],
+   "clobTokenIds": "[\"962731727423387549201198763737696068664699950392782808033150338510679441408\", \"962731727423387549201198763737696068664699950392782808033150338510679441409\"]",
+   "sportsMarketType": "soccer_exact_score",
+   "groupItemTitle": "Liverpool FC 0 - 0 Tottenham Hotspur FC",
+   "gameStartTime": "2026-12-19 17:30:00+00",
+   "negRisk": true,
+   "comboStatus": "enabled",
+   "closed": false,
+   "outcomePrices": "[\"0.045\", \"0.955\"]",
+   "umaResolutionStatuses": "[]",
+   "endDate": "2026-12-19T17:30:00Z",
+   "events": [
+    {
+     "id": "1545805",
+     "slug": "epl-liv-tot-2026-12-19-exact-score",
+     "title": "Liverpool FC vs. Tottenham Hotspur FC - Exact Score",
+     "negRisk": true,
+     "gameId": 90114219,
+     "startTime": "2026-12-19T17:30:00Z",
+     "eventDate": "2026-12-19"
+    }
+   ],
+   "tags": [
+    {
+     "slug": "sports"
+    },
+    {
+     "slug": "games"
+    },
+    {
+     "slug": "soccer"
+    },
+    {
+     "slug": "premier-league"
+    },
+    {
+     "slug": "EPL"
+    }
+   ]
+  },
+  {
+   "id": "7749157",
+   "conditionId": "0x0220e30872bdbae6a1aeb2cab3e445d84c002500000000000000000000000100",
+   "question": "Exact Score: Liverpool FC 0 - 1 Tottenham Hotspur FC?",
+   "slug": "epl-liv-tot-2026-12-19-exact-score-0-1",
+   "outcomes": "[\"Yes\", \"No\"]",
+   "positionIds": [
+    "962731727423387549201198763737696068664699950392782808033150338510679441664",
+    "962731727423387549201198763737696068664699950392782808033150338510679441665"
+   ],
+   "clobTokenIds": "[\"962731727423387549201198763737696068664699950392782808033150338510679441664\", \"962731727423387549201198763737696068664699950392782808033150338510679441665\"]",
+   "sportsMarketType": "soccer_exact_score",
+   "groupItemTitle": "Liverpool FC 0 - 1 Tottenham Hotspur FC",
+   "gameStartTime": "2026-12-19 17:30:00+00",
+   "negRisk": true,
+   "comboStatus": "enabled",
+   "closed": false,
+   "outcomePrices": "[\"0.055\", \"0.945\"]",
+   "umaResolutionStatuses": "[]",
+   "endDate": "2026-12-19T17:30:00Z",
+   "events": [
+    {
+     "id": "1545805",
+     "slug": "epl-liv-tot-2026-12-19-exact-score",
+     "title": "Liverpool FC vs. Tottenham Hotspur FC - Exact Score",
+     "negRisk": true,
+     "gameId": 90114219,
+     "startTime": "2026-12-19T17:30:00Z",
+     "eventDate": "2026-12-19"
+    }
+   ],
+   "tags": [
+    {
+     "slug": "sports"
+    },
+    {
+     "slug": "games"
+    },
+    {
+     "slug": "soccer"
+    },
+    {
+     "slug": "premier-league"
+    },
+    {
+     "slug": "EPL"
+    }
+   ]
+  },
+  {
+   "id": "7749158",
+   "conditionId": "0x0220e30872bdbae6a1aeb2cab3e445d84c002500000000000000000000000200",
+   "question": "Exact Score: Liverpool FC 1 - 0 Tottenham Hotspur FC?",
+   "slug": "epl-liv-tot-2026-12-19-exact-score-1-0",
+   "outcomes": "[\"Yes\", \"No\"]",
+   "positionIds": [
+    "962731727423387549201198763737696068664699950392782808033150338510679441920",
+    "962731727423387549201198763737696068664699950392782808033150338510679441921"
+   ],
+   "clobTokenIds": "[\"962731727423387549201198763737696068664699950392782808033150338510679441920\", \"962731727423387549201198763737696068664699950392782808033150338510679441921\"]",
+   "sportsMarketType": "soccer_exact_score",
+   "groupItemTitle": "Liverpool FC 1 - 0 Tottenham Hotspur FC",
+   "gameStartTime": "2026-12-19 17:30:00+00",
+   "negRisk": true,
+   "comboStatus": "enabled",
+   "closed": false,
+   "outcomePrices": "[\"0.085\", \"0.915\"]",
+   "umaResolutionStatuses": "[]",
+   "endDate": "2026-12-19T17:30:00Z",
+   "events": [
+    {
+     "id": "1545805",
+     "slug": "epl-liv-tot-2026-12-19-exact-score",
+     "title": "Liverpool FC vs. Tottenham Hotspur FC - Exact Score",
+     "negRisk": true,
+     "gameId": 90114219,
+     "startTime": "2026-12-19T17:30:00Z",
+     "eventDate": "2026-12-19"
+    }
+   ],
+   "tags": [
+    {
+     "slug": "sports"
+    },
+    {
+     "slug": "games"
+    },
+    {
+     "slug": "soccer"
+    },
+    {
+     "slug": "premier-league"
+    },
+    {
+     "slug": "EPL"
+    }
+   ]
+  }
+ ]
+}

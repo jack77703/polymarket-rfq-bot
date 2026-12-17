@@ -34,16 +34,15 @@ NORMALIZED_SCHEMA = """
 CREATE TABLE IF NOT EXISTS events(
   id INTEGER PRIMARY KEY, seq INTEGER NOT NULL, recv_ms INTEGER NOT NULL, source TEXT NOT NULL,
   type TEXT NOT NULL, body TEXT NOT NULL);
-CREATE INDEX IF NOT EXISTS events_order ON events(recv_ms, seq, id);
-CREATE INDEX IF NOT EXISTS events_seq ON events(seq);
+CREATE INDEX IF NOT EXISTS events_seq ON events(seq, id);
 CREATE TABLE IF NOT EXISTS rfqs(
-  rfq_id TEXT PRIMARY KEY, condition_id TEXT, direction TEXT, size_unit TEXT, size_e6 INTEGER,
-  deadline_ms INTEGER, recv_ms INTEGER, source TEXT);
+  rfq_id TEXT, condition_id TEXT, direction TEXT, size_unit TEXT, size_e6 INTEGER,
+  deadline_ms INTEGER, recv_ms INTEGER, source TEXT, PRIMARY KEY(source, rfq_id));
 CREATE TABLE IF NOT EXISTS rfq_legs(
-  rfq_id TEXT, leg_index INTEGER, leg_id TEXT, PRIMARY KEY(rfq_id, leg_index));
+  source TEXT, rfq_id TEXT, leg_index INTEGER, leg_id TEXT, PRIMARY KEY(source, rfq_id, leg_index));
 CREATE TABLE IF NOT EXISTS market_trades(
-  rfq_id TEXT PRIMARY KEY, condition_id TEXT, direction TEXT, price_e6 INTEGER, size_e6 INTEGER,
-  executed_ms INTEGER, recv_ms INTEGER, source TEXT);
+  rfq_id TEXT, condition_id TEXT, direction TEXT, price_e6 INTEGER, size_e6 INTEGER,
+  executed_ms INTEGER, recv_ms INTEGER, source TEXT, PRIMARY KEY(source, rfq_id));
 CREATE TABLE IF NOT EXISTS leg_prices(
   leg_id TEXT, recv_ms INTEGER, bid_e6 INTEGER, ask_e6 INTEGER, bid_depth_e6 INTEGER,
   ask_depth_e6 INTEGER, confirmed_ms INTEGER, kind TEXT, source TEXT);
@@ -53,7 +52,7 @@ CREATE TABLE IF NOT EXISTS markets(
   line REAL, start_ms INTEGER, status TEXT, recv_ms INTEGER);
 CREATE INDEX IF NOT EXISTS markets_leg ON markets(leg_id, recv_ms);
 CREATE TABLE IF NOT EXISTS settlements(
-  leg_id TEXT PRIMARY KEY, payout_e6 INTEGER, recv_ms INTEGER, source TEXT);
+  leg_id TEXT, payout_e6 INTEGER, recv_ms INTEGER, source TEXT, PRIMARY KEY(source, leg_id));
 CREATE TABLE IF NOT EXISTS connection_gaps(start_ms INTEGER, end_ms INTEGER, recv_ms INTEGER, source TEXT);
 """
 NORMALIZED_TABLES = (
@@ -69,11 +68,17 @@ class EventStore:
         self.db.execute("PRAGMA busy_timeout=5000")
         self.db.executescript(RAW_SCHEMA + NORMALIZED_SCHEMA)
         self.normalizers = normalizers or {}
+        self._last_ms = self.db.execute("SELECT coalesce(max(recv_ms), 0) FROM raw_messages").fetchone()[0]
+        self._normalize_rows("seq > (SELECT coalesce(max(seq), 0) FROM events)")  # finish after a crash
 
     def close(self) -> None:
         self.db.close()
 
     def append_raw(self, source: str, kind: str, payload: str, recv_ms: int, conn_id: str = "") -> int:
+        """Receive times never go backwards, so arrival order, live order and replay order all agree."""
+        if recv_ms < self._last_ms - 60_000:
+            log.warning("clock moved back by %s ms, holding receive time", self._last_ms - recv_ms)
+        recv_ms = self._last_ms = max(recv_ms, self._last_ms)
         cur = self.db.execute(
             "INSERT INTO raw_messages(source, kind, conn_id, recv_ms, payload) VALUES(?,?,?,?,?)",
             (source, kind, conn_id, recv_ms, payload),
@@ -83,26 +88,25 @@ class EventStore:
     def record(self, source: str, kind: str, payload: str, recv_ms: int, conn_id: str = "") -> int:
         """Save a raw message, then its normalized events. A bad payload never loses the raw row."""
         seq = self.append_raw(source, kind, payload, recv_ms, conn_id)
-        self._normalize(seq, source, kind, payload, recv_ms)
+        self._normalize(seq, source, kind, payload, self._last_ms)
         return seq
 
     def _normalize(self, seq: int, source: str, kind: str, payload: str, recv_ms: int) -> None:
         normalizer = self.normalizers.get(kind)
         if normalizer is None:
             return
+        self.db.execute("SAVEPOINT message")
         try:
-            events = normalizer(payload, seq, recv_ms, source)
-        except (ValueError, KeyError, TypeError) as exc:
-            log.warning("could not normalize %s message seq=%s: %s", kind, seq, exc)
-            return
-        self.db.execute("BEGIN")
-        try:
-            for event in events:
+            for event in normalizer(payload, seq, recv_ms, source):
                 self.add(event)
-            self.db.execute("COMMIT")
-        except BaseException:
-            self.db.execute("ROLLBACK")
+        except sqlite3.OperationalError:  # the database itself failed, so stop instead of losing data
+            self.db.execute("ROLLBACK TO message")
+            self.db.execute("RELEASE message")
             raise
+        except Exception as exc:  # noqa: BLE001 - any malformed payload: keep the raw row and carry on
+            self.db.execute("ROLLBACK TO message")
+            log.warning("could not normalize %s message seq=%s: %s", kind, seq, type(exc).__name__)
+        self.db.execute("RELEASE message")
 
     def add(self, event: Event) -> None:
         """Store one normalized event. Repeated RFQs, trades and settlements are ignored."""
@@ -127,7 +131,7 @@ class EventStore:
                           e.deadline_ms, e.recv_ms, e.source)
                 if new:
                     for i, leg in enumerate(e.leg_ids):
-                        put("rfq_legs", e.rfq_id, i, leg)
+                        put("rfq_legs", e.source, e.rfq_id, i, leg)
                 return new
             case MarketTrade():
                 return put("market_trades", e.rfq_id, e.condition_id, e.direction, e.price_e6, e.size_e6,
@@ -154,7 +158,7 @@ class EventStore:
             names = list(sources)
             sql += f" AND source IN ({','.join('?' * len(names))})"
             args += names
-        for seq, recv_ms, source, name, body in self.db.execute(sql + " ORDER BY recv_ms, seq, id", args):
+        for seq, recv_ms, source, name, body in self.db.execute(sql + " ORDER BY seq, id", args):
             fields = json.loads(body)
             for key in ("leg_ids", "tags"):
                 if key in fields:
@@ -162,10 +166,19 @@ class EventStore:
             yield EVENT_TYPES[name](seq=seq, recv_ms=recv_ms, source=source, **fields)
 
     def rebuild_normalized(self) -> None:
-        for table in NORMALIZED_TABLES:
-            self.db.execute(f"DELETE FROM {table}")
-        rows = self.db.execute(
-            "SELECT seq, source, kind, payload, recv_ms FROM raw_messages ORDER BY seq"
-        ).fetchall()
-        for seq, source, kind, payload, recv_ms in rows:
-            self._normalize(seq, source, kind, payload, recv_ms)
+        if not self.normalizers:
+            raise ValueError("cannot rebuild without normalizers")
+        self.db.execute("BEGIN")
+        try:
+            for table in NORMALIZED_TABLES:
+                self.db.execute(f"DELETE FROM {table}")
+            self._normalize_rows("1")
+            self.db.execute("COMMIT")
+        except BaseException:
+            self.db.execute("ROLLBACK")
+            raise
+
+    def _normalize_rows(self, where: str) -> None:
+        sql = f"SELECT seq, source, kind, payload, recv_ms FROM raw_messages WHERE {where} ORDER BY seq"
+        for row in self.db.execute(sql).fetchall():
+            self._normalize(*row)

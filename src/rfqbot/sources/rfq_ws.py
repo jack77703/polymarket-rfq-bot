@@ -6,11 +6,11 @@ import logging
 import random
 import time
 import uuid
-from collections.abc import Callable
+from collections.abc import Awaitable, Callable
 from dataclasses import dataclass, field
 
 from websockets.asyncio.client import connect
-from websockets.exceptions import ConnectionClosed, InvalidHandshake, InvalidStatus
+from websockets.exceptions import InvalidStatus, WebSocketException
 
 log = logging.getLogger(__name__)
 
@@ -20,6 +20,10 @@ ALLOWED_OUTBOUND = frozenset({"auth"})
 
 class AuthFailed(Exception):
     """The gateway refused our login. Retrying would not help."""
+
+
+class RecorderFailed(Exception):
+    """Saving a message failed. Continuing would lose data."""
 
 
 class ForbiddenOutbound(Exception):
@@ -67,16 +71,22 @@ class RfqFeed:
         url: str,
         creds: Credentials,
         on_message: Callable[[str, int, str], None],
-        on_gap: Callable[[int, int], None],
+        on_gap: Callable[[int, int | None], None],
         now_ms: Callable[[], int] = wall_ms,
         ping_every_s: float = 20,
         dead_after_s: float = 90,
         min_backoff_s: float = 1.0,
+        stable_after_s: float = 60,
+        down_since_ms: int | None = None,
+        sleep: Callable[[float], Awaitable[None]] = asyncio.sleep,
     ):
+        """on_gap(start, None) fires when the feed goes down and on_gap(start, end) when it is back."""
         self.url, self.creds = url, creds
         self.on_message, self.on_gap, self.now_ms = on_message, on_gap, now_ms
         self.ping_every_s, self.dead_after_s, self.min_backoff_s = ping_every_s, dead_after_s, min_backoff_s
+        self.stable_after_s, self.sleep = stable_after_s, sleep
         self.last_alive_ms: int | None = None
+        self._down_since = down_since_ms
 
     async def _send(self, ws, message: dict) -> None:
         if message.get("type") not in ALLOWED_OUTBOUND:
@@ -86,25 +96,44 @@ class RfqFeed:
     async def run(self) -> None:
         attempt = 0
         while True:
-            alive_before = self.last_alive_ms
+            started = asyncio.get_running_loop().time()
             try:
                 await self._session()
             except InvalidStatus as exc:
                 if exc.response.status_code in (401, 403, 451):
                     raise AuthFailed(f"gateway refused the connection: HTTP {exc.response.status_code}") from exc
                 log.warning("feed unavailable: %s", exc)
-            except (ConnectionClosed, InvalidHandshake, OSError, TimeoutError, _FeedDead) as exc:
+            except (WebSocketException, OSError, TimeoutError, _FeedDead) as exc:
                 log.warning("feed disconnected: %s", type(exc).__name__)
-            attempt = 0 if self.last_alive_ms != alive_before else attempt + 1
-            await asyncio.sleep(backoff_s(attempt, minimum=self.min_backoff_s))
+            finally:
+                self._mark_down()
+            if asyncio.get_running_loop().time() - started >= self.stable_after_s:
+                attempt = 0
+            await self.sleep(backoff_s(attempt, minimum=self.min_backoff_s))
+            attempt += 1
+
+    def _mark_down(self) -> None:
+        if self.last_alive_ms is not None and self._down_since is None:
+            self._down_since = self.last_alive_ms
+            self._save(self.on_gap, self._down_since, None)
+
+    @staticmethod
+    def _save(callback: Callable, *args) -> None:
+        """A storage error must stop the feed. It must never look like a network error."""
+        try:
+            callback(*args)
+        except Exception as exc:
+            raise RecorderFailed(f"could not save feed data: {type(exc).__name__}") from exc
 
     async def _session(self) -> None:
         conn_id = uuid.uuid4().hex[:12]
         async with connect(self.url, ping_interval=None, close_timeout=1, open_timeout=15) as ws:
             await self._login(ws)
             now = self.now_ms()
-            if self.last_alive_ms is not None:
-                self.on_gap(self.last_alive_ms, now)
+            if self._down_since is not None:
+                now = max(now, self._down_since)
+                self._save(self.on_gap, self._down_since, now)
+                self._down_since = None
             self.last_alive_ms = now
             log.info("feed connected (%s)", conn_id)
             reader = asyncio.create_task(self._read(ws, conn_id))
@@ -121,18 +150,25 @@ class RfqFeed:
     async def _login(self, ws) -> None:
         await self._send(ws, self.creds.auth_message())
         async with asyncio.timeout(30):
-            reply = json.loads(await ws.recv())
-        if reply.get("type") != "auth" or not reply.get("success"):
-            raise AuthFailed(str(reply.get("error", "unexpected login reply")))
+            text = await ws.recv()
+        try:
+            reply = json.loads(text)
+        except ValueError:
+            reply = None
+        if not isinstance(reply, dict) or reply.get("type") != "auth":
+            log.warning("unexpected login reply, will retry")
+            raise _FeedDead
+        if not reply.get("success"):
+            raise AuthFailed(str(reply.get("error", "login refused")))
 
     async def _read(self, ws, conn_id: str) -> None:
         while True:
             message = await ws.recv()
             now = self.now_ms()
-            self._check_clock(now)
-            self.last_alive_ms = now
             text = message if isinstance(message, str) else message.decode("utf-8", "replace")
-            self.on_message(text, now, conn_id)
+            self._save(self.on_message, text, now, conn_id)  # save first, even if the clock jumped
+            self._check_clock(now)
+            self.last_alive_ms = max(now, self.last_alive_ms)
 
     async def _keepalive(self, ws) -> None:
         while True:
@@ -140,7 +176,9 @@ class RfqFeed:
             self._check_clock(self.now_ms())
             async with asyncio.timeout(self.dead_after_s):
                 await (await ws.ping())
-            self.last_alive_ms = self.now_ms()
+            now = self.now_ms()
+            self._check_clock(now)
+            self.last_alive_ms = max(now, self.last_alive_ms)
 
     def _check_clock(self, now: int) -> None:
         """A large jump in wall time means the computer slept, so messages were missed."""

@@ -75,6 +75,8 @@ class MarketInfo:
     subject: str = "yes"
     # True when this leg is the opposite (NO) side of that claim.
     negated: bool = False
+    # Order book token. It differs from leg_id on older markets.
+    token_id: str = ""
 
 
 @dataclass(frozen=True, slots=True)
@@ -92,7 +94,7 @@ class FeedGap:
     recv_ms: int
     source: str
     start_ms: int
-    end_ms: int
+    end_ms: int | None  # None while the feed is still down
 
 
 Event = RfqReceived | MarketTrade | LegPrice | MarketInfo | LegSettled | FeedGap
