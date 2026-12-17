@@ -288,7 +288,7 @@ def generate(store: EventStore, seed: int, n_rfqs: int, days: float = 10, rho_sc
             "bid_depth_e6": 5_000_000_000, "ask_depth_e6": 5_000_000_000, "confirmed_ms": int(ms), "kind": "book"})
 
     market_of = {leg: m for m in world.markets for leg in m["positionIds"]}
-    gap_start = START_MS + int(span * 0.4)
+    gap_start = int(times[int(n_rfqs * 0.4)]) + 1_000  # one RFQ is open when the feed drops
     gap_end = gap_start + 20 * 60_000
     used: dict[str, _Game] = {}
     for i, now in enumerate(times):
@@ -298,6 +298,7 @@ def generate(store: EventStore, seed: int, n_rfqs: int, days: float = 10, rho_sc
             now = gap_end + int(now - gap_start) // 60  # nothing is received while disconnected
         request = world.request(f"{source}-{seed}-{i}", now, soon)
         legs = request["leg_position_ids"]
+        stale = rng.random() < 0.06
         events = {world.by_leg[x].event_id for x in legs}
         winners = [x.leg_id for x in world.infos
                    if x.event_id in events and x.bet_type == "moneyline" and not x.negated]
@@ -307,6 +308,8 @@ def generate(store: EventStore, seed: int, n_rfqs: int, days: float = 10, rho_sc
                 known.add(market["conditionId"])
                 add(now - 50, "gamma_market", market)
             used[leg] = world.game_of[leg]
+            if stale and leg == legs[0]:
+                continue  # its price never arrives, as happens when a book is empty
             price(now - 20, leg)
         add(now, "rfq_ws", request)
         if rng.random() < 0.15:  # a leg moves while the RFQ is open

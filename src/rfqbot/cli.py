@@ -197,6 +197,12 @@ def _explain(args) -> None:
         print(f"  {stamp}.{row['ms'] % 1000:03d}  {row['state']:<10} {row['detail']}")
 
 
+def _fetch_history(args) -> None:
+    from rfqbot.market_data.history import fetch_all
+
+    asyncio.run(fetch_all(args.out, args.max_games, args.leagues))
+
+
 def _report(args) -> None:
     from rfqbot.backtest.report import build_report
     from rfqbot.config import DEFAULT
@@ -257,6 +263,12 @@ def main(argv: list[str] | None = None) -> int:
     explain.add_argument("--decisions", type=Path, default=Path("data/decisions.db"))
     explain.add_argument("--run", help="which run, if the RFQ is in several")
     explain.set_defaults(run=_explain)
+
+    history = commands.add_parser("fetch-history", help="download finished games for the correlation estimate")
+    history.add_argument("--out", type=Path, default=Path("sample_data/history"))
+    history.add_argument("--max-games", type=int, default=250, help="per league")
+    history.add_argument("--leagues", nargs="*")
+    history.set_defaults(run=_fetch_history)
 
     report = commands.add_parser("report", help="backtest a recorded event log and write the report")
     report.add_argument("--db", type=Path, default=Path("data/events.db"))

@@ -8,7 +8,7 @@ from rfqbot.config import Config
 from rfqbot.engine.engine import Engine
 from rfqbot.engine.fills import FillMode
 from rfqbot.pricing.correlation import FittedCorrelation, GameLeg, fit
-from rfqbot.pricing.latent import leg_var
+from rfqbot.pricing.resolved import Resolved, by_game, resolved_legs
 from rfqbot.store.decisions import DecisionStore
 from rfqbot.store.events import EventStore
 from rfqbot.types import E6, LegPrice, LegSettled, MarketInfo
@@ -26,36 +26,27 @@ def history_from_events(events: EventStore, sources: Iterable[str] | None = None
     and the fit ignores rows that were not known yet."""
     infos: dict[str, MarketInfo] = {}
     last: dict[str, LegPrice] = {}
-    winners: dict[str, set[str]] = defaultdict(set)
-    rows = []
-
-    def mid(leg: str) -> float:
-        return (last[leg].bid_e6 + last[leg].ask_e6) / 2 / E6
-
+    winners: dict[str, dict[str, float]] = defaultdict(dict)  # game to last price of each team
+    results = []
     for e in events.stream(sources=sources):
         if isinstance(e, MarketInfo):
             infos[e.leg_id] = e
-            if e.bet_type == "moneyline" and not e.negated and e.subject != "draw":
-                winners[e.event_id].add(e.leg_id)
         elif isinstance(e, LegPrice):
             info = infos.get(e.leg_id)
-            started = info is None or info.start_ms is None or e.recv_ms >= info.start_ms
-            if not started and e.bid_e6 is not None and e.ask_e6 is not None:
+            if info is None or info.start_ms is None or e.recv_ms >= info.start_ms:
+                continue
+            if e.bid_e6 is not None and e.ask_e6 is not None:
                 last[e.leg_id] = e
+                if info.bet_type == "moneyline" and not info.negated and info.subject != "draw":
+                    winners[info.event_id][info.subject] = _mid(e)
         elif isinstance(e, LegSettled) and e.leg_id in last and e.payout_e6 in (0, E6):
-            info = infos[e.leg_id]
-            teams = sorted(x for x in winners[info.event_id] if x in last)
-            if not teams:
-                continue
-            favorite = infos[max(teams, key=mid)].subject
-            prob, won, subject = mid(e.leg_id), e.payout_e6 == E6, info.subject
-            if info.negated or subject == "under":  # restate as the YES or OVER side
-                prob, won = 1 - prob, not won
-            if subject == "draw":
-                continue
-            rows.append(GameLeg(info.event_id, info.sport, leg_var(info).kind, subject == favorite, prob, won,
-                                e.recv_ms, info.start_ms - last[e.leg_id].recv_ms))
-    return rows
+            info, price = infos[e.leg_id], last[e.leg_id]
+            results.append(Resolved(info, _mid(price), e.payout_e6 == E6, e.recv_ms, info.start_ms - price.recv_ms))
+    return [leg for game, rows in by_game(results).items() for leg in resolved_legs(rows, winners[game])]
+
+
+def _mid(price: LegPrice) -> float:
+    return (price.bid_e6 + price.ask_e6) / 2 / E6
 
 
 def model_provider(history: list[GameLeg], cfg: Config, rho_multiplier: float = 1.0,
