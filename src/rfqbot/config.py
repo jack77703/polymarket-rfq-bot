@@ -7,5 +7,41 @@ from dataclasses import dataclass
 class Config:
     starting_cash_e6: int = 50_000_000_000
 
+    # Leg prices
+    max_leg_spread: float = 0.10
+    max_book_age_ms: int = 30_000
+    max_bar_age_ms: int = 3 * 3_600_000
+    sigma_per_second: float = 0.0005
+    thin_depth_usd: float = 500
+    thin_depth_sigma: float = 0.01
+    bar_sigma: float = 0.02
+
+    # Dependence between legs. Correlations are (value, low, high).
+    void_probability: float = 0.002
+    price_order_tolerance: float = 0.02
+    max_legs: int = 12
+    rho_same_game: tuple[float, float, float] = (0.2, -0.3, 0.7)
+    rho_same_event: tuple[float, float, float] = (0.7, 0.3, 0.95)
+    rho_same_theme: tuple[float, float, float] = (0.3, 0.0, 0.6)
+    rho_shrink_games: int = 200
+    rho_limit: float = 0.95
+    bootstrap_runs: int = 200
+    theme_tags: tuple[str, ...] = ("iran", "russia", "ukraine", "china", "venezuela", "trump", "cuba")
+    # These are exact functions of the score, so a simple correlation with other legs would be wrong.
+    score_exact_types: tuple[str, ...] = ("exact_margin", "exact_score", "soccer_exact_score")
+
+    # Quote construction
+    tick_e6: int = 1_000
+    min_edge_e6: int = 1_000
+    base_margin_min: float = 0.003
+    base_margin_scale: float = 0.042
+    uncertainty_weight: float = 0.25
+    unrelated_event_charge: float = 0.001
+    extra_leg_charge: float = 0.001
+    inventory_start: float = 0.5
+    inventory_width: float = 0.01
+    skew_adding: float = 0.01
+    skew_reducing: float = 0.005
+
 
 DEFAULT = Config()
