@@ -12,7 +12,7 @@ def store(rfqs=(), fills=(), settlements=(), equity=(50_000,)):
         category, bet_types, legs = (*rest, "soccer", "moneyline", 2)[:3] if not rest else rest
         s.put("rfqs", rfq_id=f"r{i}", decision=decision, market=market, category=category, bet_types=bet_types,
               legs=legs, same_game=i % 2, reason="STALE_PRICE" if decision == "REJECTED" else None,
-              first_event=f"g{i}")
+              first_event=f"g{i}", near_gap=int(market == "UNKNOWN"))
     for rfq, edge in fills:
         s.put("fills", rfq_id=rfq, ms=1, side="NO", shares_e6=100 * E6, price_e6=600_000, cost_e6=60 * E6,
               expected_pnl_e6=edge * E6)
@@ -43,6 +43,14 @@ def test_rates_exclude_unknown_outcomes():
     assert (c["expired"], c["executed"], c["unknown"], c["filled"]) == (2, 2, 1, 1)
     assert m["rates"]["quote"] == pytest.approx(3 / 5) and m["rates"]["fill"] == pytest.approx(1 / 2)
     assert m["rates"]["market_execution"] == pytest.approx(2 / 4)
+
+
+def test_rates_leave_out_every_rfq_close_to_an_outage():
+    """Otherwise trades seen just before the outage would count while the unfilled RFQs around them would not."""
+    s = store([("QUOTED", "EXECUTED"), ("QUOTED", "EXPIRED"), ("QUOTED", "EXECUTED")], fills=[("r0", 2), ("r2", 2)])
+    s.update_rfq("r2", near_gap=1)
+    m = compute(s, "t")
+    assert m["rates"]["fill"] == 0.5 and m["rates"]["market_execution"] == 0.5
 
 
 def test_rfqs_still_open_at_the_end_are_counted_apart():
@@ -76,7 +84,7 @@ def test_breakdowns_add_up_to_the_totals():
 def test_no_fills_gives_none_instead_of_a_made_up_rate():
     m = compute(store(), "t")
     assert m["rates"] == {"quote": None, "fill": None, "market_execution": None}
-    assert m["pnl"]["realized"] == 0 and m["pnl"]["interval"] is None
+    assert m["pnl"]["realized"] is None and m["pnl"]["interval"] is None
 
 
 def test_interval_covers_the_total_and_is_repeatable():

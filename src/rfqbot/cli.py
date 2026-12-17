@@ -96,8 +96,7 @@ async def _record_live(db: Path) -> None:
     recorder = _open_recorder(
         db, PolymarketClient(), "live",
         lambda r: BookStream(r.on_book_message, lambda tokens: r.books.confirm(r.now_ms(), tokens)))
-    last = recorder.store.db.execute("SELECT max(recv_ms) FROM raw_messages").fetchone()[0]
-    feed = RfqFeed(LIVE_URL, creds, recorder.on_rfq, recorder.on_gap, down_since_ms=last)
+    feed = RfqFeed(LIVE_URL, creds, recorder.on_rfq, recorder.on_gap, down_since_ms=recorder.store.last_ms)
 
     async def report() -> None:
         while True:
@@ -183,10 +182,15 @@ def _explain(args) -> None:
     if not runs:
         raise SystemExit(f"No decision about {args.rfq_id} in {args.decisions}")
     run = args.in_run or runs[0]
+    names = {}
+    if args.db.exists():
+        names = dict(_open_log(args.db).db.execute("SELECT leg_id, question || ': ' || outcome FROM markets"))
     print(f"{args.rfq_id} in run {run}")
     for q in store.db.execute("SELECT * FROM quotes WHERE run = ? AND rfq_id = ? ORDER BY revision", (run, args.rfq_id)):
         print(f"\nRevision {q['revision']} {q['action']}: {q['why']}{'' if q['in_time'] else ' (too late to count)'}")
         if q["action"] == "QUOTE":
+            for leg, prob in json.loads(q["leg_probs"]).items():
+                print(f"  leg {names.get(leg, leg)[:60]:<60} {prob:.1%}")
             price = q["independent_e6"]
             print(f"  {'independent legs':<24} {'':>8} {price / 1e6:.4f}")
             for a in json.loads(q["adjustments"]):
@@ -283,6 +287,7 @@ def main(argv: list[str] | None = None) -> int:
     explain = commands.add_parser("explain", help="show how one RFQ was priced and what happened to it")
     explain.add_argument("rfq_id")
     explain.add_argument("--decisions", type=Path, default=Path("data/decisions.db"))
+    explain.add_argument("--db", type=Path, default=Path("data/events.db"), help="for leg names")
     explain.add_argument("--run", dest="in_run", help="which run, if the RFQ is in several")
     explain.set_defaults(run=_explain)
 

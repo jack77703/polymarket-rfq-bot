@@ -78,7 +78,8 @@ def compute(store: DecisionStore, run: str, trades_only: bool = False) -> dict:
     snapshots = store.rows("snapshots", run)
 
     decisions, markets = Counter(r["decision"] for r in rfqs), Counter(r["market"] for r in rfqs)
-    known = [r for r in rfqs if r["market"] in ("EXECUTED", "EXPIRED")]
+    # RFQs close to an outage are left out whatever happened to them, or the rates would be too high.
+    known = [r for r in rfqs if r["market"] in ("EXECUTED", "EXPIRED") and not r["near_gap"]]
     quoted_known = [r for r in known if r["decision"] == "QUOTED"]
     open_fills = [f for k, f in fills.items() if k not in settled]
     event = {r["rfq_id"]: r["first_event"] for r in rfqs}
@@ -111,13 +112,13 @@ def compute(store: DecisionStore, run: str, trades_only: bool = False) -> dict:
         "rates": {
             "quote": _rate(decisions["QUOTED"], len(rfqs)),
             "fill": None if trades_only else _rate(sum(r["rfq_id"] in fills for r in quoted_known), len(quoted_known)),
-            "market_execution": None if trades_only else _rate(markets["EXECUTED"], len(known)),
+            "market_execution": None if trades_only else _rate(sum(r["market"] == "EXECUTED" for r in known), len(known)),
         },
         "reject_reasons": dict(Counter(r["reason"] for r in rfqs if r["decision"] == "REJECTED").most_common()),
         "pnl": {
             "expected": dollars(fills.values(), "expected_pnl_e6"),
             "expected_on_settled": dollars([fills[k] for k in settled], "expected_pnl_e6"),
-            "realized": dollars(settled.values(), "pnl_e6"),
+            "realized": dollars(settled.values(), "pnl_e6") if settled else None,
             "interval": _interval([(event[k], s["pnl_e6"] / E6) for k, s in settled.items()]),
             "open_positions": len(open_fills), "open_cost": dollars(open_fills, "cost_e6"),
             "ending_equity": path[-1] / E6 if path else None,

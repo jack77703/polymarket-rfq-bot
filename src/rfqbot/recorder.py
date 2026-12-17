@@ -222,7 +222,8 @@ class Recorder:
 
         creds = Credentials("mock", "mock", "mock", "0x0", "0x0", 0)
         async with MockRfqServer(self.client.live_scripts(seconds)) as server:
-            feed = RfqFeed(server.url, creds, self.on_rfq, self.on_gap, now_ms=self.now_ms, min_backoff_s=0.05)
+            feed = RfqFeed(server.url, creds, self.on_rfq, self.on_gap, now_ms=self.now_ms, min_backoff_s=0.05,
+                           down_since_ms=self.store.last_ms)
             try:
                 async with asyncio.timeout(seconds):
                     await self.run(feed, settle_every_s=0.5)

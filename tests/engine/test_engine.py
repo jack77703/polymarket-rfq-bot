@@ -100,14 +100,54 @@ def test_no_trade_expires_after_the_grace_period(rig):
     assert rig.states()[-1] == "EXPIRED" and rig.engine.portfolio.exposure("total", "pending") == {}
 
 
-def test_capital_is_freed_once_the_quote_can_no_longer_be_accepted(rig):
+def test_trades_reported_late_cannot_break_a_limit(rig):
+    """Capital stays reserved until the outcome is known, however long the report takes."""
+    for i in range(30):
+        rig.rfq(f"r{i}", ms=1_000 + i * 2_000, size=2_000)
+    for i in range(30):
+        rig.trade(f"r{i}", ms=61_000 + i * 2_000, size=5_000)
+    assert len(rig.rows("fills")) >= 3
+    assert max(rig.engine.portfolio.exposure("market", "executed").values()) <= 1_500 * E6
+
+
+def test_expiry_that_happened_during_an_outage_becomes_unknown(rig):
+    """After the laptop sleeps, timers run before the gap is reported."""
     rig.rfq()
-    rig.price("a", ms=1_400 + 15_999)
-    assert rig.engine.portfolio.exposure("total", "pending") != {}
-    rig.price("a", ms=1_400 + 16_000)
-    assert rig.engine.portfolio.exposure("total", "pending") == {} and rig.rows("rfqs")[0]["market"] is None
-    rig.trade(ms=40_000)
-    assert len(rig.rows("fills")) == 1
+    rig.send(FeedGap, 3_600_000, T0 + 1_900, T0 + 3_600_000)
+    assert rig.rows("rfqs")[0]["market"] == "UNKNOWN" and rig.states()[-1] == "UNKNOWN"
+
+
+def test_expiry_before_an_outage_stays_expired(rig):
+    rig.rfq()
+    rig.send(FeedGap, 3_600_000, T0 + 200_000, T0 + 3_600_000)
+    assert rig.rows("rfqs")[0]["market"] == "EXPIRED"
+
+
+def test_every_rfq_close_to_an_outage_is_flagged_even_if_it_traded(rig):
+    rig.rfq("early", ms=1_000)
+    rig.rfq("traded", ms=500_000)
+    rig.trade("traded", ms=502_000)
+    rig.rfq("open", ms=503_000)
+    rig.send(FeedGap, 510_000, T0 + 505_000, None)
+    assert {r["rfq_id"]: r["near_gap"] for r in rig.rows("rfqs")} == {"early": 0, "traded": 1, "open": 1}
+
+
+def test_latencies_survive_a_rebuild_that_is_interrupted(tmp_path):
+    a = Rig(tmp_path / "d.db", latency=lambda rfq, rev, ms: 150).ready()
+    a.rfq()
+    a.store.commit()
+    b = Rig(tmp_path / "d.db", latency=lambda rfq, rev, ms: 999)  # starts over, then crashes at once
+    b.store.commit()
+    assert b.store.latencies(b.store.run) == {("r1", 1): 150}
+
+
+def test_open_positions_are_revalued_within_five_minutes(rig):
+    rig.rfq()
+    rig.trade()
+    before = rig.engine.equity_e6()
+    rig.price("a", 0.9, ms=20_000)
+    rig.price("z", ms=400_000)
+    assert rig.engine.equity_e6() < before
 
 
 def test_late_trade_after_expiry_appends_a_correction(rig):

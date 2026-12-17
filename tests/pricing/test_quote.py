@@ -100,3 +100,10 @@ def test_quote_already_on_a_tick_is_not_moved():
     flat = replace(CFG, base_margin_min=0.01, base_margin_scale=0)
     assert quote("BUY", combo(0.39, 0.39, 0.39, 0.39, (0, 0)), cfg=flat).quote_e6 == 400_000
     assert quote("SELL", combo(0.39, 0.39, 0.39, 0.39, (0, 0)), cfg=flat).quote_e6 == 380_000
+
+
+def test_reasons_do_not_claim_a_link_between_unrelated_legs():
+    q = quote("BUY", combo(fair=0.1934, independent=0.1934, lo=0.1934, hi=0.1934, unrelated=2))
+    why = {a.name: a.reason for a in q.adjustments}
+    assert "are linked" not in why["correlation"] and "separate" in why["correlation"]
+    assert "Fair value runs" not in why["correlation_uncertainty"] and "2 " in why["correlation_uncertainty"]

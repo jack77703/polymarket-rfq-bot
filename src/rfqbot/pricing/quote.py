@@ -39,7 +39,8 @@ def build_quote(
     usage = min(max(inv.usage, 0.0), 1.0)
     steps = [Adjustment(
         "correlation", fair - independent,
-        f"The legs are linked: fair value is {price.fair:.4f}, against {price.independent:.4f} if independent.",
+        f"The legs are linked: fair value is {price.fair:.4f}, against {price.independent:.4f} if independent."
+        if abs(fair - independent) >= 100 else "The legs are from separate events, so the chances simply multiply.",
     )]
 
     def widen(name: str, amount: float, reason: str) -> None:
@@ -51,10 +52,16 @@ def build_quote(
     sigma = ests[worst[0]].sigma if worst[0] in ests else 0.0
     widen("leg_uncertainty", cfg.uncertainty_weight * sum(m for _, m in price.leg_sensitivity),
           f"Leg prices are uncertain. The most important leg could be off by {sigma:.3f}.")
+    doubts = []
+    if price.fair_hi - price.fair_lo >= 1e-4:
+        doubts.append(f"Fair value runs from {price.fair_lo:.4f} to {price.fair_hi:.4f} across the correlation range.")
+    if price.unrelated_events:
+        doubts.append(f"Includes {cfg.unrelated_event_charge:g} for each of {price.unrelated_events} extra events we treat "
+                      "as unrelated.")
     widen("correlation_uncertainty",
           cfg.uncertainty_weight * (price.fair_hi - price.fair_lo) / 2
           + cfg.unrelated_event_charge * price.unrelated_events,
-          f"Fair value runs from {price.fair_lo:.4f} to {price.fair_hi:.4f} across the correlation range.")
+          " ".join(doubts) or "The links between these legs are certain.")
     legs = len(price.leg_sensitivity)
     widen("leg_count", cfg.extra_leg_charge * max(0, legs - 2), f"{legs} legs, with a charge for each above two.")
     over = max(0.0, (usage - cfg.inventory_start) / (1 - cfg.inventory_start))

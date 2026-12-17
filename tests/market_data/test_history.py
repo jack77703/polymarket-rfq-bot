@@ -1,5 +1,6 @@
 import json
 
+from rfqbot.market_data.client import complete_periods
 from rfqbot.market_data.history import balanced_line, load_history, pick_markets, price_before, read_rows
 
 
@@ -11,11 +12,19 @@ def market(kind, line=None, title="", volume=1.0, prices=("1", "0"), question="q
             "clobTokenIds": json.dumps([f"t-{kind}{line}{title}", "x"])}
 
 
-def test_price_before_never_uses_a_price_from_after_kickoff():
-    points = [{"timestamp": 100, "price": 0.4}, {"timestamp": 160, "price": 0.5}, {"timestamp": 300, "price": 1.0}]
-    assert price_before(points, 200) == (0.5, 160)
-    assert price_before(points, 160) == (0.4, 100)
+def test_only_complete_price_periods_are_used():
+    """Real reply shape: the API adds the latest price and the final result, stamped just before the window ends."""
+    reply = [{"timestamp": 0, "price": 0.4, "resolution_seconds": 100}, {"timestamp": 100, "price": 0.5, "resolution_seconds": 100},
+             {"timestamp": 198, "price": 0.6, "resolution_seconds": 0}, {"timestamp": 199, "price": 1.0, "resolution_seconds": 0}]
+    points = complete_periods(reply)
+    assert points == [{"timestamp": 100, "price": 0.4}, {"timestamp": 200, "price": 0.5}]  # stamped when they ended
+    assert price_before(points, 200) == (0.5, 200)
+    assert price_before(points, 199) == (0.4, 100)
     assert price_before(points, 50) is None
+
+
+def test_a_price_of_zero_or_one_is_never_a_pregame_price():
+    assert price_before([{"timestamp": 100, "price": 1.0}], 200) is None
 
 
 def test_picks_the_winner_market_both_teams_to_score_and_every_totals_line():

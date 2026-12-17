@@ -10,7 +10,7 @@ from pathlib import Path
 
 import httpx
 
-from rfqbot.market_data.client import DATA, GAMMA, PolymarketClient
+from rfqbot.market_data.client import GAMMA, PolymarketClient
 from rfqbot.market_data.metadata import parse_gamma_market
 
 LEAGUES = {
@@ -24,11 +24,13 @@ PAUSE_S = 0.12
 
 
 def price_before(points: list[dict], start_s: float) -> tuple[float, int] | None:
-    """Latest price strictly before the game. Later points already contain the result."""
-    before = [p for p in points if p["timestamp"] < start_s]
+    """Latest price from a period that ended by the start of the game."""
+    before = [p for p in points if p["timestamp"] <= start_s]
     if not before:
         return None
     last = max(before, key=lambda p: p["timestamp"])
+    if not 0 < last["price"] < 1:  # only a decided market trades at exactly 0 or 1
+        return None
     return float(last["price"]), int(last["timestamp"])
 
 
@@ -92,11 +94,9 @@ async def fetch_league(client: PolymarketClient, tag: str, out: Path, max_games:
         await asyncio.sleep(PAUSE_S)
     async def price(market: dict) -> tuple[float, int] | None:
         start = _seconds(market["gameStartTime"])
-        reply = await client._get(f"{DATA}/v2/prices-history", {
-            "tokenId": json.loads(market["clobTokenIds"])[0], "start": int(start) - 7_200, "end": int(start),
-            "bucketSeconds": 1800})
+        points = await client.price_history(json.loads(market["clobTokenIds"])[0], int(start) - 7_200, int(start), 1800)
         await asyncio.sleep(PAUSE_S)
-        return price_before(reply.get("data") or [], start)
+        return price_before(points, start)
 
     added = 0
     with open(path, "a") as f:  # noqa: ASYNC230 - tiny local writes

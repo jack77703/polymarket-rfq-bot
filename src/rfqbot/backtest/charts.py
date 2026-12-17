@@ -20,7 +20,9 @@ def _ticks(lo: float, hi: float) -> list[float]:
     return [i * step for i in range(first, first + 8) if lo - step * 0.01 <= i * step <= hi + step * 0.01]
 
 
-def money(x: float) -> str:
+def money(x: float | None) -> str:
+    if x is None:
+        return "n/a"
     return f"{'−' if x < 0 else ''}${abs(x):,.0f}"
 
 

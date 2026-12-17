@@ -8,7 +8,7 @@ SCHEMA = """
 CREATE TABLE IF NOT EXISTS runs(run TEXT PRIMARY KEY, fill_mode TEXT, label TEXT, config TEXT);
 CREATE TABLE IF NOT EXISTS rfqs(
   run TEXT, rfq_id TEXT, source TEXT, recv_ms INTEGER, deadline_ms INTEGER, direction TEXT, size_e6 INTEGER,
-  legs INTEGER, games INTEGER, same_game INTEGER, category TEXT, bet_types TEXT, first_event TEXT,
+  legs INTEGER, games INTEGER, same_game INTEGER, category TEXT, bet_types TEXT, first_event TEXT, near_gap INTEGER,
   decision TEXT, reason TEXT, market TEXT, trade_price_e6 INTEGER, trade_size_e6 INTEGER,
   PRIMARY KEY(run, rfq_id));
 CREATE TABLE IF NOT EXISTS quotes(
@@ -25,6 +25,8 @@ CREATE TABLE IF NOT EXISTS settlements(
 CREATE TABLE IF NOT EXISTS snapshots(
   run TEXT, ms INTEGER, cash_e6 INTEGER, locked_e6 INTEGER, pending_e6 INTEGER, equity_e6 INTEGER,
   realized_e6 INTEGER, es_e6 INTEGER, es_independent_e6 INTEGER, positions INTEGER);
+CREATE TABLE IF NOT EXISTS latencies(  -- kept when a run is rebuilt, so old quotes are timed as they really were
+  run TEXT, rfq_id TEXT, revision INTEGER, ms INTEGER, PRIMARY KEY(run, rfq_id, revision));
 CREATE TABLE IF NOT EXISTS exposures(
   run TEXT, ms INTEGER, kind TEXT, key TEXT, pending_e6 INTEGER, executed_e6 INTEGER);
 """
@@ -76,7 +78,12 @@ class DecisionStore:
         sql = f"SELECT * FROM {table} WHERE run = ? ORDER BY rowid"
         return [dict(r) for r in self.db.execute(sql, (run or self.run,))]
 
+    def save_latency(self, rfq_id: str, revision: int, ms: int) -> None:
+        if not self.db.in_transaction:
+            self.db.execute("BEGIN")
+        self.db.execute("INSERT OR IGNORE INTO latencies VALUES(?,?,?,?)", (self.run, rfq_id, revision, ms))
+
     def latencies(self, run: str) -> dict[tuple[str, int], int]:
         """How long each stored quote took, so a restarted live run reaches the same decisions."""
-        sql = "SELECT rfq_id, revision, ready_ms - made_ms FROM quotes WHERE run = ?"
+        sql = "SELECT rfq_id, revision, ms FROM latencies WHERE run = ?"
         return {(r[0], r[1]): r[2] for r in self.db.execute(sql, (run,))}

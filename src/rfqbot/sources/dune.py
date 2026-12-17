@@ -42,6 +42,8 @@ async def import_dune(path: Path, store: EventStore, client) -> ImportSummary:
                 skipped["traded the No side"] += 1
             elif len(legs) < 2:
                 skipped["legs are missing"] += 1
+            elif min(float(row[k] or 0) for k in ("price", "shares", "amount")) < 1e-6:
+                skipped["price or size is zero"] += 1
             else:
                 trades.append((_ms(row["block_time"]), row, legs))
 

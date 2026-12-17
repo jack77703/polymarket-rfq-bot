@@ -31,6 +31,15 @@ def report(tmp_path_factory):
     return path, path.read_text()
 
 
+def test_example_names_every_leg_with_its_probability(report):
+    example = report[1].split("Example quote")[1]
+    assert "Chance of this leg" in example and "Team" in example or "event" in example
+
+
+def test_report_compares_model_edge_with_the_true_odds_of_the_simulation(report):
+    assert "true odds" in report[1]
+
+
 @pytest.mark.parametrize("heading", REQUIRED)
 def test_report_has_every_result_the_assignment_asks_for(report, heading):
     assert heading in report[1]

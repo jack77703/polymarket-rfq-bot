@@ -72,7 +72,7 @@ def full_rerun(events: EventStore, cfg: Config, sources: Iterable[str] | None = 
                         fill_mode=fill_mode, extra_history=extra_history)
         m = compute(store, result.run)
         out.append({"case": case.name, "quoted": m["counts"]["quoted"], "fills": m["counts"]["filled"],
-                    "expected": m["pnl"]["expected"], "realized": m["pnl"]["realized"],
+                    "expected": m["pnl"]["expected"], "realized": m["pnl"]["realized"] or 0.0,
                     "downswing": m["downswing"].amount_e6 / E6})
         store.close()
     return out

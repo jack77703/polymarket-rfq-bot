@@ -74,6 +74,11 @@ class EventStore:
     def close(self) -> None:
         self.db.close()
 
+    @property
+    def last_ms(self) -> int | None:
+        """When the newest message was received, or None for an empty log."""
+        return self._last_ms or None
+
     def append_raw(self, source: str, kind: str, payload: str, recv_ms: int, conn_id: str = "") -> int:
         """Receive times never go backwards, so arrival order, live order and replay order all agree."""
         if recv_ms < self._last_ms - 60_000:

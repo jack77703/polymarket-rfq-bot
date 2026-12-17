@@ -88,7 +88,17 @@ def _breakdown(rows: list[dict]) -> str:
                     money(r["realized"])] for r in rows])
 
 
-def _example(store: DecisionStore, run: str) -> str:
+def _true_edge(events: EventStore, store: DecisionStore, run: str, source: str) -> float | None:
+    """What our fills were really worth, which only a simulation can tell us."""
+    sql = "SELECT payload FROM raw_messages WHERE kind = 'simulation_truth' AND source = ?"
+    truth = {d["rfq_id"]: d["prob"] for d in (json.loads(r[0]) for r in events.db.execute(sql, (source,)))}
+    if not truth:
+        return None
+    return sum(f["shares_e6"] / E6 * (truth[f["rfq_id"]] if f["side"] == "YES" else 1 - truth[f["rfq_id"]])
+               - f["cost_e6"] / E6 for f in store.rows("fills", run))
+
+
+def _example(events: EventStore, store: DecisionStore, run: str) -> str:
     """One real decision, step by step. Prefers a filled quote with a visible correlation effect."""
     quotes = [q for q in store.rows("quotes", run) if q["action"] == "QUOTE" and q["in_time"]]
     if not quotes:
@@ -103,11 +113,17 @@ def _example(store: DecisionStore, run: str) -> str:
     facts = (f"Quoted {q['quote_e6'] / E6:.3f} for {q['shares_e6'] / E6:,.1f} shares. Most we could lose: "
              f"{money(q['loss_e6'] / E6)}. Expected edge: ${q['expected_edge_e6'] / E6:,.2f}. "
              f"Risk response: {q['response'].lower()}, with the tightest limit {q['usage']:.0%} used.")
-    return f"<p>{facts}</p>" + _table(["Step", "Change", "Price", "Why"], rows, text=(3,))
+    probs = json.loads(q["leg_probs"])
+    marks = ",".join("?" * len(probs))
+    names = dict(events.db.execute(f"SELECT leg_id, question || ': ' || outcome FROM markets WHERE leg_id IN ({marks})",
+                                   tuple(probs)))
+    legs = _table(["Leg", "Chance of this leg"], [[names[k], f"{p:.1%}"] for k, p in probs.items()])
+    return f"<p>{facts}</p>" + legs + "<br>" + _table(["Step", "Change", "Price", "Why"], rows, text=(3,))
 
 
 def _section(events: EventStore, store: DecisionStore, cfg: Config, out: Path, source: str, extra_history) -> str:
     title, note = SOURCES.get(source, (source, ""))
+    print(f"  {title}: main backtest", flush=True)
     runs = {mode: replay(events, store, cfg, sources=[source], fill_mode=mode, extra_history=extra_history)
             for mode in MODES}
     results = {mode: compute(store, r.run, trades_only=source == "dune") for mode, r in runs.items()}
@@ -138,12 +154,19 @@ def _section(events: EventStore, store: DecisionStore, cfg: Config, out: Path, s
         f"the end. {c['settled']} of {c['filled']} fills have settled: we expected {money(pnl['expected_on_settled'])} on "
         f"those and got {money(pnl['realized'])}. {spread}</p>")
 
+    true_edge = _true_edge(events, store, base_run.run, source)
+    parts.append(
+        "<p><b>Expected P&L is optimistic.</b> We win an RFQ when our price is better than everyone else's, and that happens "
+        "more often when our price is wrong. This is the winner's curse, and expected P&L does not correct for it."
+        + (f" Because this data is simulated, we can check: by the true odds of the simulation, these fills were worth "
+           f"{money(true_edge)}, against the {money(pnl['expected'])} our model expected. The rest of the gap to realized P&L is "
+           "luck." if true_edge is not None and c["filled"] else "") + "</p>")
     parts.append("<h3>Results under each fill assumption</h3>" + _table(
         ["Assumption", "Fills", "Execution rate", "Expected P&L", "Realized P&L", "Downswing"],
         [[MODES[k], r["counts"]["filled"], _pct(r["rates"]["fill"]), money(r["pnl"]["expected"]),
           money(r["pnl"]["realized"]), _swing(r["downswing"])] for k, r in results.items()]))
     if times:
-        parts.append(line_chart(out, f"{source}_equity.csv", "Portfolio value over time", times,
+        parts.append(line_chart(out, f"{source}_equity.csv", "Portfolio value over time (cash plus open positions at model value)", times,
                                 {"Portfolio": column("equity_e6")}, zero=False))
         parts.append(line_chart(out, f"{source}_inventory.csv", "Inventory over time", times,
                                 {"Executed": column("locked_e6"), "Pending": column("pending_e6")}))
@@ -167,6 +190,7 @@ def _section(events: EventStore, store: DecisionStore, cfg: Config, out: Path, s
     parts.append("<h3>Why RFQs were rejected</h3>" + _table(
         ["Reason", "RFQs"], [[REASONS.get(k, k), n] for k, n in m["reject_reasons"].items()]))
 
+    print(f"  {title}: sensitivity to correlation", flush=True)
     fixed = same_trades(events, store, base_run.run, cfg, [source], extra_history)
     rerun = full_rerun(events, cfg, [source], extra_history)
     parts.append("<h3>Sensitivity to correlation</h3><p>First, the same trades repriced under other correlations. If "
@@ -190,7 +214,7 @@ def _section(events: EventStore, store: DecisionStore, cfg: Config, out: Path, s
                             [[f"{r[k]:.3f}" if isinstance(r[k], float) else r[k] for k in keys] for r in table]))
     else:
         parts.append("<p>No game had two settled legs yet, so defaults were used.</p>")
-    parts.append("<h3>Example quote</h3>" + _example(store, base_run.run) + "</section>")
+    parts.append("<h3>Example quote</h3>" + _example(events, store, base_run.run) + "</section>")
     return "".join(parts)
 
 

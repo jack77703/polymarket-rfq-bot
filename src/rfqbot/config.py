@@ -65,7 +65,6 @@ class Config:
     # RFQ timing and paper fills
     replay_latency_ms: int = 100  # time from receiving an RFQ to having a quote ready
     accept_window_ms: int = 11_000  # 10 s to accept plus 1 s last look
-    release_after_ms: int = 16_000  # free the capital 5 s after a quote can no longer be accepted
     expiry_grace_ms: int = 120_000  # extra wait for a late trade report
 
 

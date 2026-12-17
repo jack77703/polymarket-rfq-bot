@@ -19,6 +19,18 @@ DATA = "https://data-api.polymarket.com"
 BOOK_WS = "wss://ws-subscriptions-clob.polymarket.com/ws/market"
 
 
+def complete_periods(points: list[dict]) -> list[dict]:
+    """Finished price periods, stamped with the time they ended, oldest first.
+
+    The API also adds the latest price and, for finished markets, the final result. It stamps both just before
+    the end of the requested window and gives them a resolution of 0 seconds. They must never be used as past
+    prices. A period is stamped with its start but covers prices up to its end.
+    """
+    done = [{"timestamp": p["timestamp"] + p["resolution_seconds"], "price": float(p["price"])}
+            for p in points if p["resolution_seconds"] > 0]
+    return sorted(done, key=lambda p: p["timestamp"])
+
+
 class PolymarketClient:
     def __init__(self):
         self.http = httpx.AsyncClient(timeout=10, headers={"User-Agent": "paper-rfq-bot"})
@@ -72,10 +84,9 @@ class PolymarketClient:
         return out
 
     async def price_history(self, token: str, start_s: int, end_s: int, bucket_s: int) -> list[dict]:
-        """Past prices, oldest first. One-minute prices are kept for about a week."""
+        """Past prices. One-minute prices are kept for about a week, 30-minute ones for about 90 days."""
         params = {"tokenId": token, "start": start_s, "end": end_s, "bucketSeconds": bucket_s}
-        points = (await self._get(f"{DATA}/v2/prices-history", params)).get("data") or []
-        return sorted(points, key=lambda p: p["timestamp"])
+        return complete_periods((await self._get(f"{DATA}/v2/prices-history", params)).get("data") or [])
 
     async def resolutions(self, conditions: list[str]) -> list[dict]:
         out = []

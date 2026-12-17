@@ -5,7 +5,7 @@ Time comes only from the events. Nothing here reads a clock, so the same events 
 
 import heapq
 import json
-from collections import defaultdict
+from collections import defaultdict, deque
 from collections.abc import Callable
 from dataclasses import asdict, dataclass, field
 
@@ -23,7 +23,7 @@ from rfqbot.risk.scenario import BookScenario
 from rfqbot.store.decisions import DecisionStore
 from rfqbot.types import E6, Event, FeedGap, LegPrice, LegSettled, MarketInfo, MarketTrade, RfqReceived
 
-HOUR_MS, DAY_MS = 3_600_000, 86_400_000
+MARK_MS, HOUR_MS, DAY_MS = 300_000, 3_600_000, 86_400_000
 Latency = Callable[[str, int, int], int]  # (RFQ ID, revision, time now) to milliseconds needed
 
 
@@ -47,6 +47,7 @@ class OpenRfq:
     was_late: bool = False
     closed: bool = False  # the quote deadline has passed
     market: str | None = None
+    expiry_ms: int = 0
     infos: list[MarketInfo] = field(default_factory=list)
 
 
@@ -58,6 +59,7 @@ class Engine:
         if sample is None:
             from rfqbot.pricing.sampling import sample_payouts as sample
         self.cfg, self.model_at, self.store, self.mode, self.sample = cfg, model_at, store, mode, sample
+        self.measured = latency is not None
         self.latency = latency or (lambda rfq_id, revision, now: cfg.replay_latency_ms)
         self.portfolio = Portfolio(cfg.starting_cash_e6)
         self.infos: dict[str, MarketInfo] = {}
@@ -65,6 +67,7 @@ class Engine:
         self.moneylines: dict[str, set[str]] = defaultdict(set)  # game to its winner-market legs
         self.open: dict[str, OpenRfq] = {}
         self.done: dict[str, OpenRfq] = {}  # expired or unknown, kept in case the trade is reported late
+        self.recent: deque[tuple[int, int, str]] = deque()  # (expiry, received, RFQ ID), oldest first
         self.seen: set[tuple[str, str]] = set()
         self.watching: dict[str, set[str]] = defaultdict(set)  # leg or game to open RFQ IDs
         self.held: dict[str, list[MarketInfo]] = {}  # filled RFQ ID to its legs
@@ -116,7 +119,14 @@ class Engine:
         self.model = self.model_at(ms)
         self._rescore()
         self._timer("hour", ms // HOUR_MS * HOUR_MS + HOUR_MS)
+        self._timer("mark", ms // MARK_MS * MARK_MS + MARK_MS)
         self._snapshot()
+
+    def _timer_mark(self, _: str) -> None:
+        """Keeps the portfolio value current, so the daily loss stop reacts between fills."""
+        if self.portfolio.positions:
+            self._mark_book()
+        self._timer("mark", self.now + MARK_MS)
 
     def _timer(self, kind: str, ms: int, rfq_id: str = "") -> None:
         self.timer_count += 1
@@ -164,14 +174,15 @@ class Engine:
         item = self.open[rfq.rfq_id] = OpenRfq(rfq)
         self.store.put("rfqs", rfq_id=rfq.rfq_id, source=rfq.source, recv_ms=rfq.recv_ms,
                        deadline_ms=rfq.deadline_ms, direction=rfq.direction, size_e6=rfq.size_e6,
-                       legs=len(set(rfq.leg_ids)))
+                       legs=len(set(rfq.leg_ids)), near_gap=0)
         self._log(rfq.rfq_id, "RECEIVED")
         for leg in rfq.leg_ids:
             self.watching[leg].add(rfq.rfq_id)
         self._timer("deadline", rfq.deadline_ms, rfq.rfq_id)
         self._timer("quiet", rfq.deadline_ms + self.cfg.accept_window_ms, rfq.rfq_id)
-        self._timer("release", rfq.deadline_ms + self.cfg.release_after_ms, rfq.rfq_id)
-        self._timer("expiry", rfq.deadline_ms + self.cfg.accept_window_ms + self.cfg.expiry_grace_ms, rfq.rfq_id)
+        item.expiry_ms = rfq.deadline_ms + self.cfg.accept_window_ms + self.cfg.expiry_grace_ms
+        self._timer("expiry", item.expiry_ms, rfq.rfq_id)
+        self.recent.append((item.expiry_ms, rfq.recv_ms, rfq.rfq_id))
         self._update_quote(item)
 
     def _update_quote(self, item: OpenRfq) -> None:
@@ -267,7 +278,10 @@ class Engine:
     def _store_quote(self, item: OpenRfq, draft: Draft | None, why: str) -> None:
         rfq_id, now = item.rfq.rfq_id, self.now
         item.revisions += 1
-        ready = now + self.latency(rfq_id, item.revisions, now)
+        needed = self.latency(rfq_id, item.revisions, now)
+        if self.measured:
+            self.store.save_latency(rfq_id, item.revisions, needed)
+        ready = now + needed
         in_time = ready <= item.rfq.deadline_ms
         row = {"rfq_id": rfq_id, "revision": item.revisions, "action": "QUOTE" if draft else "CANCEL", "made_ms": now,
                    "ready_ms": ready, "in_time": int(in_time), "why": why}
@@ -320,11 +334,6 @@ class Engine:
         if item := self.open.get(rfq_id):
             self._stop_watching(item)
 
-    def _timer_release(self, rfq_id: str) -> None:
-        """An accepted quote would have been reported by now, so stop holding capital for it."""
-        if rfq_id in self.open:
-            self.portfolio.release(rfq_id)
-
     def _stop_watching(self, item: OpenRfq) -> None:
         for key in (*item.rfq.leg_ids, *(i.event_id for i in item.infos)):
             self.watching[key].discard(item.rfq.rfq_id)
@@ -354,6 +363,17 @@ class Engine:
         for item in list(self.open.values()):
             if item.rfq.recv_ms <= end:
                 self._end(item, "UNKNOWN", "the feed was disconnected")
+        while self.recent and self.recent[0][0] <= gap.start_ms:
+            self.recent.popleft()
+        for _, received, rfq_id in self.recent:
+            if received > end:
+                continue
+            self.store.update_rfq(rfq_id, near_gap=1)
+            item = self.done.get(rfq_id)
+            if item and item.market == "EXPIRED":  # its timer ran while we could not see trades
+                item.market = "UNKNOWN"
+                self.store.update_rfq(rfq_id, market="UNKNOWN")
+                self._log(rfq_id, "UNKNOWN", "the feed was disconnected before it expired")
 
     def _on_trade(self, trade: MarketTrade) -> None:
         item = self.open.get(trade.rfq_id) or self.done.pop(trade.rfq_id, None)

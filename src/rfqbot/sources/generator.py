@@ -245,13 +245,13 @@ class MockWorld:
 
     def live_scripts(self, seconds: float) -> list[list[MockStep]]:
         """Two connections of simulated traffic, separated by a drop."""
-        scripts = []
+        scripts, started = [], wall_ms() // 1000  # so that IDs differ between recordings
         for part in range(2):
             steps = []
             for i in range(max(4, int(seconds * 8))):
                 holder: dict = {}
 
-                def ask(name=f"mock-{part}-{i}", holder=holder):
+                def ask(name=f"mock-{started}-{part}-{i}", holder=holder):
                     holder["request"] = self.request(name, wall_ms())
                     return json.dumps(holder["request"])
 
@@ -280,11 +280,11 @@ def generate(store: EventStore, seed: int, n_rfqs: int, days: float = 10, rho_sc
     def add(ms: int, kind: str, payload: dict) -> None:
         todo.append((int(ms), next(order), kind, payload))
 
-    def price(ms: int, leg: str) -> None:
+    def price(ms: int, leg: str, empty: bool = False) -> None:
         book = world.book(leg, float(rng.normal(0, 0.003)))
         (bid,), (ask,) = book["bids"], book["asks"]
         add(ms, "leg_price", {
-            "leg_id": leg, "bid_e6": round(float(bid["price"]) * 1e6), "ask_e6": round(float(ask["price"]) * 1e6),
+            "leg_id": leg, "bid_e6": None if empty else round(float(bid["price"]) * 1e6), "ask_e6": round(float(ask["price"]) * 1e6),
             "bid_depth_e6": 5_000_000_000, "ask_depth_e6": 5_000_000_000, "confirmed_ms": int(ms), "kind": "book"})
 
     market_of = {leg: m for m in world.markets for leg in m["positionIds"]}
@@ -309,11 +309,17 @@ def generate(store: EventStore, seed: int, n_rfqs: int, days: float = 10, rho_sc
                 add(now - 50, "gamma_market", market)
             used[leg] = world.game_of[leg]
             if stale and leg == legs[0]:
-                continue  # its price never arrives, as happens when a book is empty
+                if rng.random() < 0.3:
+                    price(now + 340, leg)  # it arrives, but too late to quote in time
+                continue  # otherwise it never arrives, as happens when a book is empty
             price(now - 20, leg)
         add(now, "rfq_ws", request)
+        # Kept for the report only. Nothing reads this kind of record into an event, so the bot cannot see it.
+        add(now, "simulation_truth", {"rfq_id": request["rfq_id"], "prob": world.true_prob(legs)})
         if rng.random() < 0.15:  # a leg moves while the RFQ is open
             price(now + int(rng.integers(50, 2_000)), str(rng.choice(legs)))
+        if rng.random() < 0.02:  # buyers vanish from one leg, so the draft must be cancelled
+            price(now + 120, str(rng.choice(legs)), empty=True)
         done = now + int(rng.integers(1_500, 9_000))
         if trade := world.trade(request, done, fill_rate):
             add(done, "rfq_ws", trade)
