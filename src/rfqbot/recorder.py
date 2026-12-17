@@ -31,7 +31,7 @@ class Recorder:
         self.info: dict[str, MarketInfo] = {}
         self.market: dict[str, dict] = {}
         self.legs_of_token: dict[str, str] = {}
-        self.exclusive: dict[tuple[str, str], set[str]] = {}
+        self.winners: dict[str, set[str]] = {}  # game to the legs of its winner market
         self.open_until: dict[str, int] = {}
         self.last_saved: dict[str, int] = {}
         self.saved_market: dict[str, str] = {}
@@ -88,12 +88,12 @@ class Recorder:
         return bool(book) and now - book["confirmed_ms"] <= 30_000
 
     def _with_siblings(self, legs: list[str]) -> list[str]:
-        """Add the other outcomes of a three-way moneyline. Pricing a draw needs all of them."""
+        """Add each game's winner market. Pricing needs it to know who the favorite is."""
         out = dict.fromkeys(legs)
         for leg in legs:
             info = self.info.get(leg)
-            if info and info.exclusive_event and info.bet_type == "moneyline":
-                out.update(dict.fromkeys(sorted(self.exclusive[info.event_id, info.bet_type])))
+            if info:
+                out.update(dict.fromkeys(sorted(self.winners.get(info.event_id, ()))))
         return list(out)
 
     def _save_leg(self, leg: str) -> None:
@@ -125,8 +125,8 @@ class Recorder:
         for info in infos:
             self.info[info.leg_id] = info
             self.legs_of_token[info.token_id] = info.leg_id
-            if info.exclusive_event and not info.negated:
-                self.exclusive.setdefault((info.event_id, info.bet_type), set()).add(info.leg_id)
+            if info.bet_type == "moneyline" and not info.negated and info.event_id.startswith("game:"):
+                self.winners.setdefault(info.event_id, set()).add(info.leg_id)
 
     async def load_catalog(self) -> int:
         async for market in self.client.catalog():

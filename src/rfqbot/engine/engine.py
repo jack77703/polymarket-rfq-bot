@@ -308,7 +308,8 @@ class Engine:
             item.rfq.rfq_id, decision=decision, reason=reason, games=len(set(games)),
             same_game=int(len(set(games)) < len(games)),
             category=kinds.pop() if len(kinds) == 1 else "mixed" if kinds else "unknown",
-            bet_types=",".join(sorted({i.bet_type or "other" for i in known})))
+            bet_types=",".join(sorted({i.bet_type or "other" for i in known})),
+            first_event=min(games, default=""))
 
     def _timer_quiet(self, rfq_id: str) -> None:
         """Nobody can still act on our quote, so stop revising it."""

@@ -8,7 +8,7 @@ SCHEMA = """
 CREATE TABLE IF NOT EXISTS runs(run TEXT PRIMARY KEY, fill_mode TEXT, label TEXT, config TEXT);
 CREATE TABLE IF NOT EXISTS rfqs(
   run TEXT, rfq_id TEXT, source TEXT, recv_ms INTEGER, deadline_ms INTEGER, direction TEXT, size_e6 INTEGER,
-  legs INTEGER, games INTEGER, same_game INTEGER, category TEXT, bet_types TEXT,
+  legs INTEGER, games INTEGER, same_game INTEGER, category TEXT, bet_types TEXT, first_event TEXT,
   decision TEXT, reason TEXT, market TEXT, trade_price_e6 INTEGER, trade_size_e6 INTEGER,
   PRIMARY KEY(run, rfq_id));
 CREATE TABLE IF NOT EXISTS quotes(
