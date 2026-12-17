@@ -1,7 +1,7 @@
 import json
 from pathlib import Path
 
-from rfqbot.market_data.metadata import parse_gamma_market, theme_key
+from rfqbot.market_data.metadata import category, parse_gamma_market, theme_key
 
 FIXTURES = json.loads((Path(__file__).parent.parent / "fixtures/gamma_markets.json").read_text())
 NFL, EPL = FIXTURES["nfl-sf-lac-2026-12-18"], FIXTURES["epl-liv-tot-2026-12-19"]
@@ -47,6 +47,12 @@ def test_politics_leg_keeps_position_id_and_order_book_token_apart():
     yes, no = parse_gamma_market(POLITICS, 1, 2, "live")
     assert yes.leg_id.startswith("1144926578") and yes.token_id.startswith("3866719695")
     assert (yes.subject, yes.negated, no.negated, yes.bet_type) == ("yes", False, True, "")
+
+
+def test_politics_has_no_sport_but_has_a_category():
+    info = parse_gamma_market(POLITICS, 1, 2, "live")[0]
+    assert info.sport == "" and category(info) == "politics"
+    assert category(legs(NFL, "49ers vs. Chargers")[0]) == "nfl"
 
 
 def test_game_start_time_is_parsed_as_utc():

@@ -17,13 +17,17 @@ def _list(value) -> list[str]:
     return json.loads(value) if isinstance(value, str) else list(value or [])
 
 
-def _category(tags: tuple[str, ...]) -> str:
+def _sport(tags: tuple[str, ...]) -> str:
+    """The sport, or an empty string for anything that is not a sport."""
     for name in SPORT_TAGS:
         if name in tags:
             return name
-    if "sports" in tags:
-        return "other_sport"
-    return next((name for name in CATEGORY_TAGS if name in tags), "other")
+    return "other_sport" if "sports" in tags else ""
+
+
+def category(info: MarketInfo) -> str:
+    """Reporting label: the sport, or the topic for everything else."""
+    return info.sport or next((name for name in CATEGORY_TAGS if name in info.tags), "other")
 
 
 def _to_ms(text: str | None) -> int | None:
@@ -31,7 +35,7 @@ def _to_ms(text: str | None) -> int | None:
         return None
     if text.endswith("+00"):
         text += ":00"
-    return int(datetime.fromisoformat(text.replace("Z", "+00:00")).timestamp() * 1000)
+    return int(datetime.fromisoformat(text).timestamp() * 1000)
 
 
 def _claim(market: dict, outcome: str, index: int, bet_type: str) -> tuple[str, bool, float | None]:
@@ -63,7 +67,7 @@ def parse_gamma_market(market: dict, seq: int, recv_ms: int, source: str) -> lis
         legs.append(MarketInfo(
             seq=seq, recv_ms=recv_ms, source=source, leg_id=leg_id, market_id=market["conditionId"],
             event_id=event_id, outcome=outcome, outcome_index=i, question=market["question"],
-            sport=_category(tags), bet_type=bet_type, line=line, tags=tags,
+            sport=_sport(tags), bet_type=bet_type, line=line, tags=tags,
             start_ms=_to_ms(market.get("gameStartTime")), exclusive_event=bool(market.get("negRisk")),
             status="closed" if market.get("closed") else market.get("comboStatus") or "unknown",
             subject=subject, negated=negated, token_id=tokens[i] if i < len(tokens) else leg_id,

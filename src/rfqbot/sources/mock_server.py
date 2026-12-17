@@ -78,7 +78,7 @@ class MockRfqServer:
             for step in self.scripts.pop(0) if self.scripts else []:
                 match step.action:
                     case "send":
-                        await ws.send(step.value)
+                        await ws.send(step.value() if callable(step.value) else step.value)
                     case "wait":
                         await asyncio.sleep(step.value)
                     case "drop":

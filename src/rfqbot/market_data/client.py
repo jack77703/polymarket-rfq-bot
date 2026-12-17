@@ -1,0 +1,134 @@
+"""Public, read-only Polymarket market data over HTTP and WebSocket."""
+
+import asyncio
+import json
+import logging
+from collections.abc import AsyncIterator, Callable
+
+import httpx
+from websockets.asyncio.client import connect
+from websockets.exceptions import WebSocketException
+
+from rfqbot.sources.rfq_ws import RecorderFailed, backoff_s
+
+log = logging.getLogger(__name__)
+
+GAMMA = "https://gamma-api.polymarket.com"
+CLOB = "https://clob.polymarket.com"
+DATA = "https://data-api.polymarket.com"
+BOOK_WS = "wss://ws-subscriptions-clob.polymarket.com/ws/market"
+
+
+class PolymarketClient:
+    def __init__(self):
+        self.http = httpx.AsyncClient(timeout=10, headers={"User-Agent": "paper-rfq-bot"})
+
+    async def _get(self, url: str, params) -> dict:
+        for attempt in range(4):
+            reply = await self.http.get(url, params=params)
+            if reply.status_code not in (429, 503):
+                reply.raise_for_status()
+                return reply.json()
+            await asyncio.sleep(float(reply.headers.get("Retry-After", 2**attempt)))
+        reply.raise_for_status()
+        return {}
+
+    async def catalog(self) -> AsyncIterator[dict]:
+        cursor = None
+        while True:
+            params = {"closed": "false", "combo_status": "enabled", "limit": 100, "include_tag": "true"}
+            if cursor:
+                params["after_cursor"] = cursor
+            page = await self._get(f"{GAMMA}/markets/keyset", params)
+            for market in page.get("markets", []):
+                yield market
+            new = page.get("next_cursor")
+            if not new or new == cursor or not page.get("markets"):
+                return
+            cursor = new
+
+    async def markets_by_legs(self, leg_ids: list[str]) -> list[dict]:
+        found = []
+        for closed in ("false", "true"):
+            params = [("closed", closed), ("include_tag", "true"), *(("position_ids", x) for x in leg_ids)]
+            found += (await self._get(f"{GAMMA}/markets/keyset", params)).get("markets", [])
+        return found
+
+    async def books(self, tokens: list[str]) -> list[dict]:
+        out = []
+        for i in range(0, len(tokens), 100):
+            body = [{"token_id": t} for t in tokens[i : i + 100]]
+            reply = await self.http.post(f"{CLOB}/books", json=body)
+            reply.raise_for_status()
+            out += reply.json()
+        return out
+
+    async def resolutions(self, conditions: list[str]) -> list[dict]:
+        out = []
+        for i in range(0, len(conditions), 20):
+            params = {"condition": ",".join(conditions[i : i + 20])}
+            out += (await self._get(f"{DATA}/v2/resolutions", params)).get("data", [])
+        return out
+
+
+class BookStream:
+    """Follows order books for a growing set of tokens on one public WebSocket."""
+
+    def __init__(self, on_message: Callable[[dict], None], on_alive: Callable[[set[str]], None]):
+        self.on_message, self.on_alive = on_message, on_alive
+        self.wanted: set[str] = set()
+        self._new = asyncio.Event()
+
+    def add(self, tokens: set[str]) -> None:
+        if not tokens <= self.wanted:
+            self.wanted |= tokens
+            self._new.set()
+
+    async def run(self) -> None:
+        attempt = 0
+        while True:
+            if not self.wanted:
+                await self._new.wait()
+            try:
+                async with (
+                    connect(BOOK_WS, max_size=None, ping_interval=None, close_timeout=1) as ws,
+                    asyncio.TaskGroup() as group,
+                ):
+                    sent: set[str] = set()
+                    group.create_task(self._subscribe(ws, sent))
+                    group.create_task(self._ping(ws))
+                    group.create_task(self._read(ws, sent))
+            except* RecorderFailed:
+                raise
+            except* (WebSocketException, OSError, TimeoutError) as errors:
+                log.warning("book stream disconnected: %s", type(errors.exceptions[0]).__name__)
+            await asyncio.sleep(backoff_s(attempt := min(attempt + 1, 5)))
+
+    async def _subscribe(self, ws, sent: set[str]) -> None:
+        while True:
+            self._new.clear()
+            if missing := self.wanted - sent:
+                first = not sent
+                message = {"assets_ids": sorted(missing)}
+                await ws.send(json.dumps(message | ({"type": "market"} if first else {"operation": "subscribe"})))
+                sent |= missing
+            await self._new.wait()
+
+    async def _ping(self, ws) -> None:
+        while True:
+            await asyncio.sleep(10)
+            await ws.send("PING")
+
+    async def _read(self, ws, sent: set[str]) -> None:
+        while True:
+            async with asyncio.timeout(30):
+                text = await ws.recv()
+            if text == "PONG":
+                self.on_alive(set(sent))
+                continue
+            try:
+                data = json.loads(text)
+            except ValueError:
+                continue
+            for message in data if isinstance(data, list) else [data]:
+                self.on_message(message)
