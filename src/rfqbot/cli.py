@@ -207,6 +207,7 @@ def _fetch_history(args) -> None:
 
 
 def _report(args) -> None:
+    from rfqbot.backtest.calibration import real_game_check
     from rfqbot.backtest.report import build_report
     from rfqbot.config import DEFAULT
     from rfqbot.market_data.history import load_history
@@ -214,7 +215,7 @@ def _report(args) -> None:
 
     args.out.mkdir(parents=True, exist_ok=True)
     path = build_report(_open_log(args.db), DecisionStore(args.out / "decisions.db"), DEFAULT, args.out,
-                        load_history(HISTORY))
+                        load_history(HISTORY), real_game_check(HISTORY, DEFAULT))
     print(f"Report: {path.resolve()}")
 
 

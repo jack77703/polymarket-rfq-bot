@@ -1,14 +1,17 @@
 """Runs every backtest variant and writes one self-contained HTML report, with a section per data source."""
 
+import csv
 import json
 from html import escape
 from pathlib import Path
 
+from rfqbot.backtest.calibration import compare
 from rfqbot.backtest.charts import bar_chart, line_chart, money
 from rfqbot.backtest.metrics import Swing, compute
 from rfqbot.backtest.replay import replay
 from rfqbot.backtest.sensitivity import full_rerun, same_trades
 from rfqbot.config import Config
+from rfqbot.pricing.correlation import fit
 from rfqbot.store.decisions import DecisionStore
 from rfqbot.store.events import EventStore
 from rfqbot.types import E6
@@ -191,19 +194,46 @@ def _section(events: EventStore, store: DecisionStore, cfg: Config, out: Path, s
     return "".join(parts)
 
 
-def build_report(events: EventStore, store: DecisionStore, cfg: Config, out: Path, extra_history=()) -> Path:
+def _real_check(out: Path, rows: list[dict], cfg: Config, history) -> str:
+    """Forecast check on finished real games. It needs no RFQs."""
+    if not rows:
+        return ""
+    results = compare(rows)
+    with open(out / "real_games_check.csv", "w", newline="") as f:
+        writer = csv.DictWriter(f, results[0].keys())
+        writer.writeheader()
+        writer.writerows(results)
+    model = fit(history, 2**62, cfg).table()
+    keys = list(model[0]) if model else []
+    return (
+        '<section id="real-check" data-csv="real_games_check.csv"><h2>Correlation check on real games</h2><p>This part uses '
+        "real Polymarket prices from before each game and real results. Each pair of legs is priced twice: by the model, and "
+        "by simply multiplying the legs. The model only uses games that finished earlier. A positive gain means the model "
+        "forecast better, and the gain is convincing only if its whole 95% range is above zero.</p>" + _table(
+            ["Pair", "Games", "Really happened", "Model said", "Multiplying said", "Gain (log loss)", "95% range"],
+            [[r["group"], r["games"], _pct(r["hit_rate"]), _pct(r["model"]), _pct(r["independent"]), f"{r['gain']:+.4f}",
+              f"{r['gain_lo']:+.4f} to {r['gain_hi']:+.4f}"] for r in results])
+        + "<h3>Correlations fitted on all of these games</h3>" + _table(
+            [k.replace("_", " ") for k in keys],
+            [[f"{r[k]:.3f}" if isinstance(r[k], float) else r[k] for k in keys] for r in model])
+        + '<p class="soft">Data: <a href="real_games_check.csv">real_games_check.csv</a></p></section>')
+
+
+def build_report(events: EventStore, store: DecisionStore, cfg: Config, out: Path, extra_history=(),
+                 real_games: list[dict] = ()) -> Path:
     out.mkdir(parents=True, exist_ok=True)
     found = {r[0] for r in events.db.execute("SELECT DISTINCT source FROM rfqs")}
     order = [s for s in SOURCES if s in found] + sorted(found - set(SOURCES))
     real = bool(found & {"live", "dune"})
     intro = ("Paper trading only. The bot never sends a quote or an order." if real else
-             "Paper trading only. <b>There is no real market data in this report yet</b>, so treat every profit figure "
-             "as a test of the software, not as evidence of an edge.")
+             "Paper trading only. <b>No real RFQs have been recorded yet</b>, so treat every profit figure as a "
+             "test of the software, not as evidence of an edge.")
     sections = "".join(_section(events, store, cfg, out, s, extra_history if s in ("live", "dune") else ()) for s in order)
     html = (f'<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width">'
             f"<title>RFQ bot backtest</title><style>{CSS}</style></head><body><h1>RFQ bot backtest</h1><p>{intro} "
             f"Starting capital is {money(cfg.starting_cash_e6 / E6)}. Each data source has its own section and they are "
-            f"never added together.</p>{sections or '<p>No RFQs have been recorded.</p>'}</body></html>")
+            f"never added together.</p>{sections or '<p>No RFQs have been recorded.</p>'}"
+            f"{_real_check(out, real_games, cfg, extra_history)}</body></html>")
     path = out / "report.html"
     path.write_text(html)
     return path
