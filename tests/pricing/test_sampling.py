@@ -86,8 +86,9 @@ def test_unsupported_mix_is_fully_linked():
     assert joint(out, 0, 1, 2) == pytest.approx(min(both, 0.3), abs=0.01)
 
 
-def test_unsupported_under_leg_wins_together_with_the_others():
-    out = sample([(OVER, 0.5), (nfl("first_half_totals", "under", 20.5), 0.4)])
+@pytest.mark.parametrize("half,full", [("over", "under"), ("under", "over"), ("under", "under")])
+def test_unsupported_legs_win_together_whatever_their_side(half, full):
+    out = sample([(nfl("first_half_totals", half, 20.5), 0.4), (nfl("totals", full, 44.5), 0.5)])
     assert joint(out, 0, 1) == pytest.approx(0.4, abs=0.01)
 
 
