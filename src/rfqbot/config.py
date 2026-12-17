@@ -43,5 +43,18 @@ class Config:
     skew_adding: float = 0.01
     skew_reducing: float = 0.005
 
+    # Risk limits, in dollars of possible loss
+    limit_rfq: int = 500
+    limit_market: int = 1_500
+    limit_event: int = 2_500
+    limit_theme: int = 5_000
+    limit_total: int = 30_000
+    limit_expected_shortfall: int = 5_000
+    limit_daily_loss: int = 2_500
+    reduce_from_usage: float = 0.75
+    scenario_draws: int = 10_000
+    scenario_tail: float = 0.01
+    seed: int = 7
+
 
 DEFAULT = Config()
