@@ -75,8 +75,8 @@ def parse_gamma_market(market: dict, seq: int, recv_ms: int, source: str) -> lis
     return legs
 
 
-def theme_key(info: MarketInfo, cfg: Config = DEFAULT) -> str:
-    """Games are their own theme. Other markets share a theme when they share a listed tag."""
+def theme_keys(info: MarketInfo, cfg: Config = DEFAULT) -> tuple[str, ...]:
+    """Games are their own theme. Other markets belong to every listed theme they are tagged with."""
     if info.event_id.startswith("game:"):
-        return info.event_id
-    return next((f"theme:{tag}" for tag in cfg.theme_tags if tag in info.tags), info.event_id)
+        return (info.event_id,)
+    return tuple(f"theme:{tag}" for tag in cfg.theme_tags if tag in info.tags) or (info.event_id,)

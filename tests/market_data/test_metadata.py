@@ -1,7 +1,7 @@
 import json
 from pathlib import Path
 
-from rfqbot.market_data.metadata import category, parse_gamma_market, theme_key
+from rfqbot.market_data.metadata import category, parse_gamma_market, theme_keys
 
 FIXTURES = json.loads((Path(__file__).parent.parent / "fixtures/gamma_markets.json").read_text())
 NFL, EPL = FIXTURES["nfl-sf-lac-2026-12-18"], FIXTURES["epl-liv-tot-2026-12-19"]
@@ -63,6 +63,6 @@ def test_closed_market_status_is_closed():
     assert parse_gamma_market({**POLITICS, "closed": True}, 1, 2, "live")[0].status == "closed"
 
 
-def test_theme_key_uses_theme_tag_for_politics_and_event_for_games():
-    assert theme_key(parse_gamma_market(POLITICS, 1, 2, "live")[0]) == "theme:venezuela"
-    assert theme_key(legs(EPL, "Will Liverpool FC win on 2026-12-19?")[0]) == "game:90114219"
+def test_theme_keys_uses_theme_tag_for_politics_and_event_for_games():
+    assert theme_keys(parse_gamma_market(POLITICS, 1, 2, "live")[0]) == ("theme:venezuela", "theme:trump")
+    assert theme_keys(legs(EPL, "Will Liverpool FC win on 2026-12-19?")[0]) == ("game:90114219",)

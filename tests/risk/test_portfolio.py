@@ -1,8 +1,9 @@
 import random
+from dataclasses import replace
 
 from rfqbot.risk.portfolio import Portfolio, Position
 from rfqbot.types import E6
-from tests.risk.helpers import info
+from tests.risk.helpers import info, politics
 
 
 def position(rfq="r1", side="NO", shares=100, price=0.588, legs=("a", "b"), fair=0.387):
@@ -26,6 +27,12 @@ def test_exposure_counts_full_loss_in_every_market_and_event():
     assert p.exposure("market", "executed") == {"m-a": 58_800_000, "m-b": 58_800_000}
     assert p.exposure("event", "executed") == {"game:1": 58_800_000}
     assert p.exposure("total", "executed") == {"total": 58_800_000}
+
+
+def test_a_market_with_two_themes_counts_toward_both():
+    p = Portfolio(50_000 * E6)
+    p.reserve("r", [replace(politics("x", "e1"), tags=("politics", "iran", "trump"))], 10 * E6)
+    assert p.exposure("theme", "pending") == {"theme:iran": 10 * E6, "theme:trump": 10 * E6}
 
 
 def test_pending_and_executed_are_tracked_apart():

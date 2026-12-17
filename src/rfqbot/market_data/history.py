@@ -4,6 +4,7 @@ import asyncio
 import json
 import time
 from collections import defaultdict
+from collections.abc import Awaitable, Callable
 from datetime import datetime
 from pathlib import Path
 
@@ -16,7 +17,7 @@ LEAGUES = {
     "epl": "soccer", "la-liga": "soccer", "bundesliga": "soccer", "ligue-1": "soccer", "mls": "soccer", "ucl": "soccer",
     "nfl": "nfl", "cfb": "cfb", "nba": "nba",
 }
-KINDS = ("moneyline", "totals", "spreads", "both_teams_to_score")
+KINDS = ("moneyline", "both_teams_to_score", "totals")
 KEEP = ("id", "conditionId", "question", "outcomes", "positionIds", "clobTokenIds", "line", "sportsMarketType",
         "groupItemTitle", "gameStartTime", "negRisk", "closed", "outcomePrices", "volume")
 PAUSE_S = 0.12
@@ -31,19 +32,40 @@ def price_before(points: list[dict], start_s: float) -> tuple[float, int] | None
     return float(last["price"]), int(last["timestamp"])
 
 
-def pick_markets(markets: list[dict]) -> list[dict]:
-    """All winner markets, plus the most traded line of every other kind. Ties and refunds are left out."""
-    best: dict[tuple, dict] = {}
+def pick_markets(markets: list[dict]) -> tuple[list[dict], list[dict]]:
+    """Finished markets to use: (winner and both-teams-to-score markets, all totals lines in order)."""
+    fixed, totals = [], []
     for m in markets:
         kind = m.get("sportsMarketType")
         if kind not in KINDS or not m.get("gameStartTime") or not m.get("positionIds"):
             continue
         if sorted(float(x) for x in json.loads(m.get("outcomePrices") or "[]")) != [0.0, 1.0]:
             continue
-        key = (kind, m["conditionId"]) if kind == "moneyline" else (kind,)
-        if key not in best or float(m.get("volume") or 0) > float(best[key].get("volume") or 0):
-            best[key] = m
-    return list(best.values())
+        if kind != "totals":
+            fixed.append(m)
+        elif m.get("line") is not None:
+            totals.append(m)
+    return sorted(fixed, key=lambda m: KINDS.index(m["sportsMarketType"])), sorted(totals, key=lambda m: m["line"])
+
+
+async def balanced_line(totals: list[dict], price: Callable[[dict], Awaitable]) -> tuple[dict, tuple] | None:
+    """The line whose pre-game price is closest to 50%. Volume must not be used to choose: it includes trading
+    during the game, so a high line is only busy when many goals were scored."""
+    best, lo, hi = None, 0, len(totals) - 1
+    while lo <= hi:
+        mid = (lo + hi) // 2
+        found = await price(totals[mid])
+        if found is None:  # nobody traded this line before the game, so try its neighbor
+            totals = totals[:mid] + totals[mid + 1 :]
+            hi -= 1
+            continue
+        if best is None or abs(found[0] - 0.5) < abs(best[1][0] - 0.5):
+            best = totals[mid], found
+        if found[0] > 0.5:
+            lo = mid + 1
+        else:
+            hi = mid - 1
+    return best
 
 
 async def fetch_league(client: PolymarketClient, tag: str, out: Path, max_games: int, days: int = 88) -> int:
@@ -68,26 +90,28 @@ async def fetch_league(client: PolymarketClient, tag: str, out: Path, max_games:
                        or bool(starts) and _seconds(max(starts)) < oldest)
         cursor = new
         await asyncio.sleep(PAUSE_S)
+    async def price(market: dict) -> tuple[float, int] | None:
+        start = _seconds(market["gameStartTime"])
+        reply = await client._get(f"{DATA}/v2/prices-history", {
+            "tokenId": json.loads(market["clobTokenIds"])[0], "start": int(start) - 7_200, "end": int(start),
+            "bucketSeconds": 1800})
+        await asyncio.sleep(PAUSE_S)
+        return price_before(reply.get("data") or [], start)
+
     added = 0
     with open(path, "a") as f:  # noqa: ASYNC230 - tiny local writes
         for game_id, markets in list(games.items())[:max_games]:
-            picked = pick_markets(markets)
-            if game_id in have or len({m["sportsMarketType"] for m in picked}) < 2:
+            fixed, totals = pick_markets(markets)
+            if game_id in have or not fixed or not totals or _seconds(fixed[0]["gameStartTime"]) < oldest:
                 continue
-            rows = []
-            for m in picked:
-                start = _seconds(m["gameStartTime"])
-                if start < oldest:
-                    continue
-                reply = await client._get(f"{DATA}/v2/prices-history", {
-                    "tokenId": json.loads(m["clobTokenIds"])[0], "start": int(start) - 7_200, "end": int(start),
-                    "bucketSeconds": 1800})
-                await asyncio.sleep(PAUSE_S)
-                if found := price_before(reply.get("data") or [], start):
-                    price, at = found
-                    rows.append({"game_id": game_id, "sport": sport, "start_ms": int(start * 1000),
-                                 "known_ms": int(_seconds(m["closedTime"]) * 1000), "price": price,
-                                 "price_ms": at * 1000, "market": {k: m.get(k) for k in KEEP}})
+            chosen = [(m, await price(m)) for m in fixed]
+            if line := await balanced_line(totals, price):
+                chosen.append(line)
+            rows = [{
+                "game_id": game_id, "sport": sport, "start_ms": int(_seconds(m["gameStartTime"]) * 1000),
+                "known_ms": int(_seconds(m["closedTime"]) * 1000), "price": found[0], "price_ms": found[1] * 1000,
+                "market": {k: m.get(k) for k in KEEP},
+            } for m, found in chosen if found]
             f.writelines(json.dumps(row) + "\n" for row in rows)
             f.flush()
             added += bool(rows)

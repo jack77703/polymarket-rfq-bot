@@ -15,6 +15,7 @@ from rfqbot.credentials import login_options, prompt_for_env, read_env, write_en
 from rfqbot.sources.rfq_ws import LIVE_URL, AuthFailed, RecorderFailed, RfqFeed
 
 ENV = Path(".env")
+HISTORY = Path(__file__).parents[2] / "sample_data/history"  # real finished games
 
 
 @contextlib.contextmanager
@@ -140,17 +141,19 @@ def _run(args) -> None:
     from rfqbot.backtest.replay import history_from_events, model_provider
     from rfqbot.config import DEFAULT
     from rfqbot.engine.engine import Engine
+    from rfqbot.market_data.history import load_history
     from rfqbot.sources.rfq_ws import wall_ms
     from rfqbot.store.decisions import DecisionStore
 
     events, store = _open_log(args.db), DecisionStore(args.decisions)
+    past_games = load_history(HISTORY)
     known = store.latencies("live-run")
 
     def latency(rfq_id: str, revision: int, made_ms: int) -> int:
         return known.get((rfq_id, revision)) or max(DEFAULT.replay_latency_ms, wall_ms() - made_ms)
 
     def model_at(ms: int):
-        return model_provider(history_from_events(events), DEFAULT)(ms)
+        return model_provider([*past_games, *history_from_events(events)], DEFAULT)(ms)
 
     engine = Engine(DEFAULT, model_at, store, run="live-run", latency=latency)
     seq, stop = 0, time.monotonic() + args.seconds if args.seconds else None
@@ -206,10 +209,12 @@ def _fetch_history(args) -> None:
 def _report(args) -> None:
     from rfqbot.backtest.report import build_report
     from rfqbot.config import DEFAULT
+    from rfqbot.market_data.history import load_history
     from rfqbot.store.decisions import DecisionStore
 
     args.out.mkdir(parents=True, exist_ok=True)
-    path = build_report(_open_log(args.db), DecisionStore(args.out / "decisions.db"), DEFAULT, args.out)
+    path = build_report(_open_log(args.db), DecisionStore(args.out / "decisions.db"), DEFAULT, args.out,
+                        load_history(HISTORY))
     print(f"Report: {path.resolve()}")
 
 
@@ -265,7 +270,7 @@ def main(argv: list[str] | None = None) -> int:
     explain.set_defaults(run=_explain)
 
     history = commands.add_parser("fetch-history", help="download finished games for the correlation estimate")
-    history.add_argument("--out", type=Path, default=Path("sample_data/history"))
+    history.add_argument("--out", type=Path, default=HISTORY)
     history.add_argument("--max-games", type=int, default=250, help="per league")
     history.add_argument("--leagues", nargs="*")
     history.set_defaults(run=_fetch_history)

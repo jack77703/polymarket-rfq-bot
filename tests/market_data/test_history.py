@@ -1,6 +1,6 @@
 import json
 
-from rfqbot.market_data.history import load_history, pick_markets, price_before, read_rows
+from rfqbot.market_data.history import balanced_line, load_history, pick_markets, price_before, read_rows
 
 
 def market(kind, line=None, title="", volume=1.0, prices=("1", "0"), question="q"):
@@ -18,17 +18,41 @@ def test_price_before_never_uses_a_price_from_after_kickoff():
     assert price_before(points, 50) is None
 
 
-def test_picks_the_winner_market_and_the_busiest_line_of_each_kind():
+def test_picks_the_winner_market_both_teams_to_score_and_every_totals_line():
     markets = [market("moneyline", title=t) for t in ("A", "Draw (A vs. B)", "B")]
-    markets += [market("totals", 2.5, volume=9), market("totals", 3.5, volume=2), market("spreads", -1.5),
+    markets += [market("totals", 3.5), market("totals", 2.5), market("spreads", -1.5),
                 market("both_teams_to_score"), market("soccer_player_goals", 1.5)]
-    picked = [(m["sportsMarketType"], m["line"]) for m in pick_markets(markets)]
-    assert sorted(picked, key=str) == sorted(
-        [("moneyline", None)] * 3 + [("totals", 2.5), ("spreads", -1.5), ("both_teams_to_score", None)], key=str)
+    fixed, totals = pick_markets(markets)
+    assert [m["sportsMarketType"] for m in fixed] == ["moneyline"] * 3 + ["both_teams_to_score"]
+    assert [m["line"] for m in totals] == [2.5, 3.5]
+
+
+async def test_totals_line_is_chosen_by_the_pregame_price_and_not_by_volume():
+    """Volume includes trading during the game, so it would leak the result into the choice."""
+    lines = [market("totals", x + 0.5, volume=1_000 if x == 6 else 1) for x in range(9)]
+    asked = []
+
+    async def price(m):
+        asked.append(m["line"])
+        return 0.95 - 0.11 * m["line"], 0
+
+    chosen, _ = await balanced_line(lines, price)
+    assert chosen["line"] == 4.5 and len(asked) <= 5
+
+
+async def test_lines_without_a_pregame_price_are_skipped():
+    async def price(m):
+        return None if m["line"] == 1.5 else (0.6, 0)
+
+    chosen, _ = await balanced_line([market("totals", 1.5), market("totals", 2.5)], price)
+    assert chosen["line"] == 2.5
+    async def nothing(m):
+        return None
+    assert await balanced_line([market("totals", 1.5)], nothing) is None
 
 
 def test_unsettled_and_split_markets_are_skipped():
-    assert pick_markets([market("totals", 2.5, prices=("0.5", "0.5"))]) == []
+    assert pick_markets([market("totals", 2.5, prices=("0.5", "0.5"))]) == ([], [])
 
 
 def test_saved_rows_become_resolved_legs(tmp_path):

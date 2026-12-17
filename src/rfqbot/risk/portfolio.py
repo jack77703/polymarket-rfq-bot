@@ -4,7 +4,7 @@ from collections import defaultdict
 from dataclasses import dataclass
 from typing import Literal
 
-from rfqbot.market_data.metadata import theme_key
+from rfqbot.market_data.metadata import theme_keys
 from rfqbot.types import E6, MarketInfo
 
 Kind = Literal["market", "event", "theme", "total"]
@@ -16,7 +16,7 @@ def exposure_keys(infos: list[MarketInfo]) -> set[tuple[Kind, str]]:
     for info in infos:
         keys |= {("market", info.market_id), ("event", info.event_id)}
         if not info.event_id.startswith("game:"):
-            keys.add(("theme", theme_key(info)))
+            keys |= {("theme", key) for key in theme_keys(info)}
     return keys
 
 

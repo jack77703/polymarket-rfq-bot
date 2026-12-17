@@ -199,7 +199,7 @@ def build_report(events: EventStore, store: DecisionStore, cfg: Config, out: Pat
     intro = ("Paper trading only. The bot never sends a quote or an order." if real else
              "Paper trading only. <b>There is no real market data in this report yet</b>, so treat every profit figure "
              "as a test of the software, not as evidence of an edge.")
-    sections = "".join(_section(events, store, cfg, out, s, extra_history) for s in order)
+    sections = "".join(_section(events, store, cfg, out, s, extra_history if s in ("live", "dune") else ()) for s in order)
     html = (f'<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width">'
             f"<title>RFQ bot backtest</title><style>{CSS}</style></head><body><h1>RFQ bot backtest</h1><p>{intro} "
             f"Starting capital is {money(cfg.starting_cash_e6 / E6)}. Each data source has its own section and they are "
