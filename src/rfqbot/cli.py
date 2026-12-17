@@ -126,6 +126,108 @@ def _record(args) -> None:
         _print_summary(recorder)
 
 
+def _open_log(db: Path):
+    from rfqbot.sources.normalize import NORMALIZERS
+    from rfqbot.store.events import EventStore
+
+    if not db.exists():
+        raise SystemExit(f"{db} does not exist. Record something first, or run `uv run rfqbot demo`.")
+    return EventStore(db, NORMALIZERS)
+
+
+def _run(args) -> None:
+    """Quote on RFQs as the recorder saves them. A restart rebuilds the same state from the event log."""
+    from rfqbot.backtest.replay import history_from_events, model_provider
+    from rfqbot.config import DEFAULT
+    from rfqbot.engine.engine import Engine
+    from rfqbot.sources.rfq_ws import wall_ms
+    from rfqbot.store.decisions import DecisionStore
+
+    events, store = _open_log(args.db), DecisionStore(args.decisions)
+    known = store.latencies("live-run")
+
+    def latency(rfq_id: str, revision: int, made_ms: int) -> int:
+        return known.get((rfq_id, revision)) or max(DEFAULT.replay_latency_ms, wall_ms() - made_ms)
+
+    def model_at(ms: int):
+        return model_provider(history_from_events(events), DEFAULT)(ms)
+
+    engine = Engine(DEFAULT, model_at, store, run="live-run", latency=latency)
+    seq, stop = 0, time.monotonic() + args.seconds if args.seconds else None
+    last_print = 0.0
+    while stop is None or time.monotonic() < stop:
+        before = seq
+        for event in events.stream(after_seq=seq):
+            engine.on_event(event)
+            seq = event.seq
+        if engine.model and seq == before:
+            engine.advance(wall_ms() - 5_000)  # expire RFQs while the feed is quiet
+        store.commit()
+        if time.monotonic() - last_print > 10:
+            last_print = time.monotonic()
+            p = engine.portfolio
+            print(f"{time.strftime('%H:%M:%S')} RFQs {len(engine.seen):,} | open positions {len(p.positions)} | "
+                  f"at risk ${p.locked_e6 / 1e6:,.0f} | value ${engine.equity_e6() / 1e6:,.2f}", flush=True)
+        time.sleep(0.02)
+    engine.finish()
+
+
+def _explain(args) -> None:
+    from rfqbot.store.decisions import DecisionStore
+
+    store = DecisionStore(args.decisions)
+    runs = [r[0] for r in store.db.execute("SELECT DISTINCT run FROM rfqs WHERE rfq_id = ?", (args.rfq_id,))]
+    if not runs:
+        raise SystemExit(f"No decision about {args.rfq_id} in {args.decisions}")
+    run = args.run or runs[0]
+    print(f"{args.rfq_id} in run {run}")
+    for q in store.db.execute("SELECT * FROM quotes WHERE run = ? AND rfq_id = ? ORDER BY revision", (run, args.rfq_id)):
+        print(f"\nRevision {q['revision']} {q['action']}: {q['why']}{'' if q['in_time'] else ' (too late to count)'}")
+        if q["action"] == "QUOTE":
+            price = q["independent_e6"]
+            print(f"  {'independent legs':<24} {'':>8} {price / 1e6:.4f}")
+            for a in json.loads(q["adjustments"]):
+                price += a["amount_e6"]
+                print(f"  {a['name']:<24} {a['amount_e6'] / 1e6:>+8.4f} {price / 1e6:.4f}  {a['reason']}")
+            print(f"  size {q['shares_e6'] / 1e6:,.1f} shares, at risk ${q['loss_e6'] / 1e6:,.2f}, expected edge "
+                  f"${q['expected_edge_e6'] / 1e6:,.2f}, response {q['response']}")
+    print("\nHistory")
+    for row in store.db.execute("SELECT * FROM lifecycle WHERE run = ? AND rfq_id = ? ORDER BY rowid", (run, args.rfq_id)):
+        stamp = time.strftime("%Y-%m-%d %H:%M:%S", time.gmtime(row["ms"] / 1000))
+        print(f"  {stamp}.{row['ms'] % 1000:03d}  {row['state']:<10} {row['detail']}")
+
+
+def _report(args) -> None:
+    from rfqbot.backtest.report import build_report
+    from rfqbot.config import DEFAULT
+    from rfqbot.store.decisions import DecisionStore
+
+    args.out.mkdir(parents=True, exist_ok=True)
+    path = build_report(_open_log(args.db), DecisionStore(args.out / "decisions.db"), DEFAULT, args.out)
+    print(f"Report: {path.resolve()}")
+
+
+def _demo(args) -> None:
+    """Simulated dataset, backtest and report, with no account and no network."""
+    from rfqbot.sources.generator import generate
+    from rfqbot.sources.normalize import NORMALIZERS
+    from rfqbot.store.events import EventStore
+
+    args.out.mkdir(parents=True, exist_ok=True)
+    args.db = args.out / "events.db"
+    for old in (args.db, args.out / "decisions.db"):
+        for suffix in ("", "-wal", "-shm"):
+            Path(f"{old}{suffix}").unlink(missing_ok=True)
+    print(f"Simulating {args.rfqs:,} RFQs over {args.days:g} days...")
+    events = EventStore(args.db, NORMALIZERS)
+    events.db.execute("BEGIN")
+    generate(events, args.seed, args.rfqs, args.days)
+    events.db.execute("COMMIT")
+    events.close()
+    print("Running the backtest and the correlation sensitivity runs...")
+    _report(args)
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="rfqbot", description=__doc__)
     parser.add_argument("-v", "--verbose", action="store_true")
@@ -143,6 +245,30 @@ def main(argv: list[str] | None = None) -> int:
     check = commands.add_parser("check-live", help="log in, listen briefly and describe what arrives")
     check.add_argument("--minutes", type=float, default=3)
     check.set_defaults(run=lambda args: asyncio.run(_check_live(args.minutes)))
+
+    run = commands.add_parser("run", help="paper-quote on RFQs while the recorder is saving them")
+    run.add_argument("--db", type=Path, default=Path("data/events.db"))
+    run.add_argument("--decisions", type=Path, default=Path("data/decisions.db"))
+    run.add_argument("--seconds", type=float, help="stop after this long")
+    run.set_defaults(run=_run)
+
+    explain = commands.add_parser("explain", help="show how one RFQ was priced and what happened to it")
+    explain.add_argument("rfq_id")
+    explain.add_argument("--decisions", type=Path, default=Path("data/decisions.db"))
+    explain.add_argument("--run", help="which run, if the RFQ is in several")
+    explain.set_defaults(run=_explain)
+
+    report = commands.add_parser("report", help="backtest a recorded event log and write the report")
+    report.add_argument("--db", type=Path, default=Path("data/events.db"))
+    report.add_argument("--out", type=Path, default=Path("reports/latest"))
+    report.set_defaults(run=_report)
+
+    demo = commands.add_parser("demo", help="simulate a dataset and report on it, offline")
+    demo.add_argument("--rfqs", type=int, default=3000)
+    demo.add_argument("--days", type=float, default=14)
+    demo.add_argument("--seed", type=int, default=1)
+    demo.add_argument("--out", type=Path, default=Path("reports/demo"))
+    demo.set_defaults(run=_demo)
 
     args = parser.parse_args(argv)
     logging.basicConfig(level=logging.INFO if args.verbose else logging.WARNING,
