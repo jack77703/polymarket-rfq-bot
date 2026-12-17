@@ -34,6 +34,7 @@ class Draft:
     quote: Quote
     size: SizeDecision
     probs: dict[str, float]
+    siblings: dict[str, float]
 
 
 @dataclass(slots=True)
@@ -223,7 +224,8 @@ class Engine:
             if isinstance(est, RejectReason):
                 return str(est)
             ests[info.leg_id] = est
-        price = price_combo(infos, ests, self.model, cfg, self._siblings(infos))
+        siblings = self._siblings(infos)
+        price = price_combo(infos, ests, self.model, cfg, siblings)
         if isinstance(price, RejectReason):
             return str(price)
 
@@ -247,7 +249,8 @@ class Engine:
         if size.response == "REJECT":
             return size.binding_limit.upper() if size.binding_limit == "request_too_small" else (
                 f"LIMIT_{size.binding_limit.upper()}")
-        return Draft(price, quote, size, {k: e.prob for k, e in ests.items()})
+        return Draft(price, quote, size, {k: e.prob for k, e in ests.items()},
+                     {i.leg_id: p for i, p in siblings})
 
     def _siblings(self, infos: list[MarketInfo]) -> list[tuple[MarketInfo, float]]:
         """Winner-market prices for every game in the combo. They say who the favorite is."""
@@ -274,7 +277,7 @@ class Engine:
                 "fair_hi_e6": round(p.fair_hi * E6), "quote_e6": q.quote_e6, "shares_e6": s.shares_e6, "loss_e6": s.loss_e6,
                 "expected_edge_e6": q.edge_per_share_e6 * s.shares_e6 // E6, "usage": round(s.usage, 6),
                 "response": s.response, "binding_limit": s.binding_limit,
-                "adjustments": json.dumps([asdict(a) for a in q.adjustments]), "leg_probs": json.dumps(draft.probs)}
+                "adjustments": json.dumps([asdict(a) for a in q.adjustments]), "leg_probs": json.dumps(draft.probs), "sibling_probs": json.dumps(draft.siblings)}
         self.store.put("quotes", **row)
         item.live = draft
         if in_time:

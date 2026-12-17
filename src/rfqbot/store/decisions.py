@@ -15,7 +15,7 @@ CREATE TABLE IF NOT EXISTS quotes(
   run TEXT, rfq_id TEXT, revision INTEGER, action TEXT, made_ms INTEGER, ready_ms INTEGER, in_time INTEGER,
   why TEXT, independent_e6 INTEGER, fair_e6 INTEGER, fair_lo_e6 INTEGER, fair_hi_e6 INTEGER, quote_e6 INTEGER,
   shares_e6 INTEGER, loss_e6 INTEGER, expected_edge_e6 INTEGER, usage REAL, response TEXT, binding_limit TEXT,
-  adjustments TEXT, leg_probs TEXT, PRIMARY KEY(run, rfq_id, revision));
+  adjustments TEXT, leg_probs TEXT, sibling_probs TEXT, PRIMARY KEY(run, rfq_id, revision));
 CREATE TABLE IF NOT EXISTS lifecycle(run TEXT, rfq_id TEXT, ms INTEGER, state TEXT, detail TEXT);
 CREATE TABLE IF NOT EXISTS fills(
   run TEXT, rfq_id TEXT, ms INTEGER, side TEXT, shares_e6 INTEGER, price_e6 INTEGER, cost_e6 INTEGER,

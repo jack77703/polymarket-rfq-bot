@@ -80,7 +80,7 @@ def replay(
     engine = Engine(replace(cfg), model_provider(history, cfg, rho_multiplier, endpoint), store, fill_mode,
                     run=name, label=label)
     count = 0
-    for count, event in enumerate(events.stream(until_ms=until_ms, sources=sources), 1):  # noqa: B007
+    for count, event in enumerate(events.stream(until_ms=until_ms, sources=sources), 1):
         engine.on_event(event)
     if count:
         engine.finish()
