@@ -35,6 +35,13 @@ def test_linked_positions_are_riskier_than_independent_ones():
     assert linked == 1_000 * E6 and loose < 0.8 * linked
 
 
+def test_risk_without_correlation_is_reported_for_comparison():
+    book = [pos(str(i), "YES", (f"x{i}",)) for i in range(20)]
+    linked, loose = (BookScenario(book, sampler(x), DEFAULT) for x in (True, False))
+    assert linked.es_independent_e6 < 0.8 * linked.es_e6
+    assert loose.es_independent_e6 == pytest.approx(loose.es_e6, rel=0.08)
+
+
 def test_opposite_sides_of_one_combo_offset():
     s = BookScenario([pos("a", "YES", ("x",))], sampler(True), DEFAULT)
     assert s.lowers_risk(pos("b", "NO", ("x",))) and not s.lowers_risk(pos("b", "YES", ("x",)))

@@ -24,7 +24,7 @@ CREATE TABLE IF NOT EXISTS settlements(
   run TEXT, rfq_id TEXT, ms INTEGER, payout_e6 INTEGER, pnl_e6 INTEGER, PRIMARY KEY(run, rfq_id));
 CREATE TABLE IF NOT EXISTS snapshots(
   run TEXT, ms INTEGER, cash_e6 INTEGER, locked_e6 INTEGER, pending_e6 INTEGER, equity_e6 INTEGER,
-  realized_e6 INTEGER, es_e6 INTEGER, positions INTEGER);
+  realized_e6 INTEGER, es_e6 INTEGER, es_independent_e6 INTEGER, positions INTEGER);
 CREATE TABLE IF NOT EXISTS exposures(
   run TEXT, ms INTEGER, kind TEXT, key TEXT, pending_e6 INTEGER, executed_e6 INTEGER);
 """

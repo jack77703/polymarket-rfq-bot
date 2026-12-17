@@ -206,6 +206,22 @@ def _fetch_history(args) -> None:
     asyncio.run(fetch_all(args.out, args.max_games, args.leagues))
 
 
+def _import_dune(args) -> None:
+    from rfqbot.market_data.client import PolymarketClient
+    from rfqbot.sources.dune import import_dune
+    from rfqbot.sources.normalize import NORMALIZERS
+    from rfqbot.store.events import EventStore
+
+    with single_writer(args.db):
+        if args.db.exists():
+            raise SystemExit(f"{args.db} already exists. Past data needs its own new file.")
+        summary = asyncio.run(import_dune(args.csv, EventStore(args.db, NORMALIZERS), PolymarketClient()))
+    print(f"Imported {summary.imported} combos into {args.db}")
+    for reason, count in summary.skipped.items():
+        print(f"  skipped {count}: {reason}")
+    print(f"Next: uv run rfqbot report --db {args.db} --out reports/dune")
+
+
 def _report(args) -> None:
     from rfqbot.backtest.calibration import real_game_check
     from rfqbot.backtest.report import build_report
@@ -275,6 +291,11 @@ def main(argv: list[str] | None = None) -> int:
     history.add_argument("--max-games", type=int, default=250, help="per league")
     history.add_argument("--leagues", nargs="*")
     history.set_defaults(run=_fetch_history)
+
+    dune = commands.add_parser("import-dune", help="import real past combo trades from a Dune CSV export")
+    dune.add_argument("csv", type=Path)
+    dune.add_argument("--db", type=Path, default=Path("data/dune.db"))
+    dune.set_defaults(run=_import_dune)
 
     report = commands.add_parser("report", help="backtest a recorded event log and write the report")
     report.add_argument("--db", type=Path, default=Path("data/events.db"))

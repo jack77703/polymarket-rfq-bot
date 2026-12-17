@@ -159,7 +159,7 @@ def _section(events: EventStore, store: DecisionStore, cfg: Config, out: Path, s
             limit=("Event limit", cfg.limit_event)))
         parts.append(line_chart(
             out, f"{source}_shortfall.csv", "Average portfolio loss in the worst 1% of simulated outcomes", times,
-            {"Worst 1%": column("es_e6")}, limit=("Limit", cfg.limit_expected_shortfall)))
+            {"Our correlations": column("es_e6"), "No correlation": column("es_independent_e6")}, limit=("Limit", cfg.limit_expected_shortfall)))
 
     names = {"market_type": "Results by market type", "bet_type": "Results by bet type",
              "combo_size": "Results by combo size", "same_game": "Same game against separate games"}

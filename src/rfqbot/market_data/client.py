@@ -63,6 +63,20 @@ class PolymarketClient:
             out += reply.json()
         return out
 
+    async def event_by_slug(self, slug: str) -> list[dict]:
+        """All markets of one event, each carrying the event and its tags."""
+        out = []
+        for event in await self._get(f"{GAMMA}/events", {"slug": slug}):
+            mine = {k: event[k] for k in ("id", "slug", "gameId") if k in event}
+            out += [{**m, "events": [mine], "tags": event.get("tags") or []} for m in event.get("markets") or []]
+        return out
+
+    async def price_history(self, token: str, start_s: int, end_s: int, bucket_s: int) -> list[dict]:
+        """Past prices, oldest first. One-minute prices are kept for about a week."""
+        params = {"tokenId": token, "start": start_s, "end": end_s, "bucketSeconds": bucket_s}
+        points = (await self._get(f"{DATA}/v2/prices-history", params)).get("data") or []
+        return sorted(points, key=lambda p: p["timestamp"])
+
     async def resolutions(self, conditions: list[str]) -> list[dict]:
         out = []
         for i in range(0, len(conditions), 20):

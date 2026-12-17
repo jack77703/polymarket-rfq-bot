@@ -455,6 +455,7 @@ class Engine:
         pending = p.exposure("total", "pending").get("total", 0)
         self.store.put("snapshots", ms=self.now, cash_e6=p.cash_e6, locked_e6=p.locked_e6, pending_e6=pending,
                        equity_e6=self.equity_e6(), realized_e6=p.realized_e6, es_e6=self.scenario.es_e6,
+                       es_independent_e6=self.scenario.es_independent_e6,
                        positions=len(p.positions))
         if detail:
             for kind in ("market", "event", "theme"):

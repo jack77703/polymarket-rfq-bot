@@ -23,9 +23,13 @@ class BookScenario:
         for p in positions:
             self.pnl += self._pnl(p)
         self.es_e6 = self._shortfall(self.pnl)
+        # The same legs with every link removed: each leg's outcomes are shuffled on their own.
+        rng = np.random.default_rng(cfg.seed)
+        loose = rng.permuted(self.outcomes, axis=0)
+        self.es_independent_e6 = self._shortfall(sum((self._pnl(p, loose) for p in positions), np.zeros(cfg.scenario_draws)))
 
-    def _pnl(self, p: Position) -> np.ndarray:
-        yes = self.outcomes[:, [self.column[leg] for leg in p.leg_ids]].prod(axis=1)
+    def _pnl(self, p: Position, outcomes: np.ndarray | None = None) -> np.ndarray:
+        yes = (self.outcomes if outcomes is None else outcomes)[:, [self.column[leg] for leg in p.leg_ids]].prod(axis=1)
         return (p.shares_e6 * (yes if p.side == "YES" else 1 - yes) - p.cost_e6) / E6
 
     def _shortfall(self, pnl: np.ndarray) -> int:
