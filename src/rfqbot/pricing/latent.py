@@ -1,14 +1,13 @@
-"""Hidden-variable model that links combo legs.
+"""Hidden-variable model for legs that are not priced from a soccer score table.
 
 Each leg is a region of a standard normal variable, sized so the leg keeps its own fair probability.
 Legs decided by the same quantity (a game's margin, its total, one race) share one variable, so
-"over 2.5 implies over 1.5" and "only one side can win" hold exactly. Different variables are correlated.
+"over 44.5 implies over 41.5" and "only one side can win" hold exactly. Different variables are correlated.
 """
 
 import math
 import re
-from collections import defaultdict
-from collections.abc import Iterable, Sequence
+from collections.abc import Sequence
 from dataclasses import dataclass
 from functools import lru_cache
 from itertools import product
@@ -19,15 +18,13 @@ from scipy.special import ndtr, ndtri
 from scipy.stats import qmc
 
 from rfqbot.config import DEFAULT, Config
-from rfqbot.pricing.legs import RejectReason
+from rfqbot.pricing.legs import Rejected, RejectReason
+from rfqbot.pricing.scores import ScoreModel, tolerance
 from rfqbot.types import MarketInfo
 
 INF = math.inf
 PERIODS = ("first_half", "second_half", "q1", "q2", "q3", "q4")
-# Typical spread of final margins, used only to tell which team is the favorite.
-MARGIN_SD = {"soccer": 1.6, "nfl": 13.0, "cfb": 16.0, "nba": 12.0}
 Interval = tuple[float, float]
-Siblings = Sequence[tuple[MarketInfo, float]]
 
 
 @dataclass(frozen=True, slots=True)
@@ -38,7 +35,7 @@ class Var:
     event_id: str
     sport: str
     kind: str
-    theme: str = ""
+    themes: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True, slots=True)
@@ -58,11 +55,7 @@ class Rho:
 class CorrelationModel(Protocol):
     def rho(self, a: Var, b: Var) -> Rho: ...
 
-
-class Rejected(Exception):
-    def __init__(self, reason: RejectReason):
-        super().__init__(reason)
-        self.reason = reason
+    def score_model(self) -> ScoreModel: ...
 
 
 # --- Mapping legs to variables ---------------------------------------------------------------
@@ -80,200 +73,114 @@ def _split_bet_type(bet_type: str) -> tuple[str, str] | None:
     return None
 
 
-def _is_margin(leg: MarketInfo) -> bool:
-    split = _split_bet_type(leg.bet_type)
-    return split is not None and split[1] == "margin"
-
-
-def _theme(leg: MarketInfo, cfg: Config) -> str:
-    return "" if leg.sport else next((t for t in cfg.theme_tags if t in leg.tags), "")
+def themes(leg: MarketInfo, cfg: Config = DEFAULT) -> tuple[str, ...]:
+    return () if leg.sport else tuple(t for t in cfg.theme_tags if t in leg.tags)
 
 
 def leg_var(leg: MarketInfo, cfg: Config = DEFAULT) -> Var:
-    event, theme = leg.event_id, _theme(leg, cfg)
-    split = _split_bet_type(leg.bet_type)
-    if split is not None:
-        kind = "".join(split)
-        return Var(f"{event}:{kind}", event, leg.sport, kind, theme)
-    if leg.exclusive_event:
-        kind = f"winner:{leg.bet_type}"
-        return Var(f"{event}:{kind}", event, leg.sport, kind, theme)
-    key = leg.market_id
+    def var(kind: str, key: str = "") -> Var:
+        name = f"{leg.event_id}:{kind}" + (f":{key}" if key else "")
+        return Var(name, leg.event_id, leg.sport, kind, themes(leg, cfg))
+
+    period, quantity = _split_bet_type(leg.bet_type) or ("", "")
+    yes_no_winner = quantity == "margin" and leg.line is None and (leg.exclusive_event or leg.subject == "draw")
+    if quantity and not yes_no_winner:
+        return var(period + quantity)
+    if leg.exclusive_event or yes_no_winner:
+        return var(f"winner:{leg.bet_type}")
     if leg.subject in ("over", "under") and leg.line is not None:
         # Different lines of one prop share a variable, so drop the number from the question.
-        key = re.sub(rf"(?<![\d.]){re.escape(f'{leg.line:g}')}(?![\d.])", "#", leg.question)
-    kind = leg.bet_type or "market"
-    return Var(f"{event}:{kind}:{key}", event, leg.sport, kind, theme)
+        number = re.escape(f"{leg.line:g}")
+        return var(leg.bet_type, re.sub(rf"(?<![\d.]){number}(?![\d.])", "#", leg.question))
+    return var(leg.bet_type or "market", leg.market_id)
 
 
-def favorites(legs: Iterable[MarketInfo], probs: dict[str, float], siblings: Siblings = ()) -> dict[str, str]:
-    """The stronger team per game. Margins are measured in its favor, whichever legs are in the combo."""
-    views: dict[str, dict[str, list[float]]] = defaultdict(lambda: defaultdict(list))
-    for leg, p in [*((leg, probs[leg.leg_id]) for leg in legs), *siblings]:
-        if _is_margin(leg) and leg.subject != "draw":
-            p = min(max(1 - p if leg.negated else p, 1e-6), 1 - 1e-6)
-            margin = -_team_line(leg) + MARGIN_SD.get(leg.sport, 12.0) * float(ndtri(p))
-            views[leg.event_id][leg.subject].append(margin)
-    result = {}
-    for event, teams in views.items():
-        if len(teams) > 2:
-            raise Rejected(RejectReason.AMBIGUOUS_TEAMS)
-        mean = {t: sum(v) / len(v) for t, v in teams.items()}
-        names = sorted(mean)
-        if len(names) == 1:
-            result[event] = names[0] if mean[names[0]] >= 0 else f"not {names[0]}"
-        else:
-            result[event] = names[0] if mean[names[0]] >= mean[names[1]] else names[1]
-    return result
+def reference_team(legs: Sequence[MarketInfo], favorite: str | None = None) -> str:
+    """The team whose margin counts as positive."""
+    names = sorted({leg.subject for leg in legs})
+    if len(set(names) | ({favorite} if favorite else set())) > 2:
+        raise Rejected(RejectReason.AMBIGUOUS_TEAMS)
+    return favorite or names[0]
 
 
-def _team_line(leg: MarketInfo) -> float:
-    """The leg wins when its team's margin plus this line is above zero."""
-    if leg.line is not None and leg.bet_type.endswith("spreads"):
-        return leg.line
-    return -0.5 if leg.exclusive_event else 0.0  # a three-way win must beat the draw
+def claim(leg: MarketInfo, var: Var, ref: str | None) -> tuple[bool, float]:
+    """(True, t) when the leg wins above t on its variable, (False, t) when it wins below t."""
+    line = leg.line or 0.0
+    if var.kind.endswith("margin"):
+        above, at = (True, -line) if leg.subject == ref else (False, line)
+    else:
+        above, at = leg.subject != "under", line
+    return above != leg.negated, at
 
 
-def _claim(leg: MarketInfo, favorite: dict[str, str]) -> Interval:
-    """Outcomes of the underlying quantity for which the market's YES side is true."""
-    if _is_margin(leg):
-        if leg.subject == "draw":
-            return -0.5, 0.5
-        line, ref = _team_line(leg), favorite[leg.event_id]
-        is_ref = leg.subject == ref if not ref.startswith("not ") else False
-        return (-line, INF) if is_ref else (-INF, line)
-    if leg.subject == "under":
-        return -INF, leg.line or 0.0
-    return (leg.line or 0.0, INF) if leg.subject == "over" else (0.0, INF)
-
-
-def _complement(claim: Interval) -> list[Interval]:
-    lo, hi = claim
-    return [iv for iv in ((-INF, lo), (hi, INF)) if iv[0] < iv[1]]
-
-
-def _intersect(a: list[Interval], b: list[Interval]) -> list[Interval]:
-    pairs = ((max(x[0], y[0]), min(x[1], y[1])) for x in a for y in b)
-    return [iv for iv in pairs if iv[0] < iv[1]]
-
-
-# --- Turning leg prices into regions ---------------------------------------------------------
-
-
-def _scaled_group(leg: MarketInfo, probs: dict[str, float], legs, siblings: Siblings) -> dict[str, float]:
-    """YES probability per market for the leg's one-winner group, using the legs' own prices first."""
-    key = (leg.event_id, leg.bet_type)
-    group, subjects = {}, {}
-    for other, p in siblings:
-        if other.exclusive_event and (other.event_id, other.bet_type) == key:
-            group[other.market_id] = 1 - p if other.negated else p
-            subjects[other.market_id] = other.subject
-    for other in legs:
-        if other.exclusive_event and (other.event_id, other.bet_type) == key:
-            p = probs[other.leg_id]
-            group[other.market_id] = 1 - p if other.negated else p
-            subjects[other.market_id] = other.subject
-    total = sum(group.values())
-    complete = len(group) == 3 and "draw" in subjects.values()
-    if total > 1 or complete:
-        group = {m: p / total for m, p in group.items()}
-    return group
-
-
-def _survival(points: list[tuple[float, float]], cfg: Config) -> dict[float, float]:
-    """P(quantity > t) at each line. It must fall as t rises. Small violations are averaged away."""
-    by_line: dict[float, list[float]] = defaultdict(list)
-    for t, s in points:
-        by_line[t].append(s)
-    highest_later = -INF
-    for t in sorted(by_line, reverse=True):
-        highest_later = max(highest_later, *by_line[t])
-        if highest_later - min(by_line[t]) > cfg.price_order_tolerance + 1e-9:
-            raise Rejected(RejectReason.INCONSISTENT_PRICES)
-    pools: list[list] = []  # [mean, weight, lines]
-    for t in sorted(by_line):
-        pools.append([sum(by_line[t]) / len(by_line[t]), len(by_line[t]), [t]])
-        while len(pools) > 1 and pools[-1][0] > pools[-2][0]:
-            mean, weight, lines = pools.pop()
-            prev = pools[-1]
-            prev[0] = (prev[0] * prev[1] + mean * weight) / (prev[1] + weight)
-            prev[1] += weight
-            prev[2] += lines
-    return {t: mean for mean, _, lines in pools for t in lines}
-
-
-def _threshold_region(var: Var, legs: list[MarketInfo], probs, siblings, favorite, cfg) -> Region:
-    allowed, points = [(-INF, INF)], []
+def threshold_region(
+    var: Var, legs: Sequence[MarketInfo], probs: dict[str, float], ref: str | None, cfg: Config
+) -> tuple[Region, Interval]:
+    """All legs on one variable combined, plus the range of the real quantity they leave open."""
+    above, below = {}, {}  # line -> lowest price seen for winning above / below it
     for leg in legs:
-        claim = _claim(leg, favorite)
-        allowed = _intersect(allowed, _complement(claim) if leg.negated else [claim])
-        yes = 1 - probs[leg.leg_id] if leg.negated else probs[leg.leg_id]
-        if leg.exclusive_event:
-            group = _scaled_group(leg, probs, legs, siblings)
-            yes = group[leg.market_id]
-            if leg.subject == "draw":
-                wins = [(s, group[s.market_id]) for s, _ in siblings
-                        if s.market_id in group and s.subject != "draw" and s.bet_type == leg.bet_type]
-                if len(wins) != 2:
-                    raise Rejected(RejectReason.MISSING_SIBLING)
-                for team, p in wins:
-                    lo, _ = _claim(team, favorite)
-                    points.append((0.5, p) if lo > -INF else (-0.5, 1 - p))
-                continue
-        points.append((claim[0], yes) if claim[1] == INF else (claim[1], 1 - yes))
-    if not allowed:
+        is_above, at = claim(leg, var, ref)
+        side = above if is_above else below
+        side[at] = min(side.get(at, 1.0), probs[leg.leg_id])
+    lo, hi = max(above, default=-INF), min(below, default=INF)
+    if lo >= hi:
         raise Rejected(RejectReason.IMPOSSIBLE_COMBO)
-    survival = _survival(points, cfg) | {-INF: 1.0, INF: 0.0}
-
-    def z(t: float) -> float:
-        return float(-ndtri(min(max(survival[t], 0.0), 1.0)))
-
-    intervals = tuple(sorted((z(lo), z(hi)) for lo, hi in allowed))
-    if sum(ndtr(hi) - ndtr(lo) for lo, hi in intervals) < 1e-6:
-        raise Rejected(RejectReason.INCONSISTENT_PRICES)  # possible in theory, but the prices leave no room
-    return Region(var, intervals)
-
-
-def _winner_region(var: Var, legs: list[MarketInfo], probs, siblings, cfg) -> Region:
-    """One race with one winner. The named winner, or every excluded candidate, sits at the top."""
-    group = _scaled_group(legs[0], probs, legs, siblings)
-    winners = {leg.market_id for leg in legs if not leg.negated}
-    losers = {leg.market_id for leg in legs if leg.negated}
-    if len(winners) > 1 or winners & losers:
-        raise Rejected(RejectReason.IMPOSSIBLE_COMBO)
-    if winners:
-        return Region(var, ((float(-ndtri(group[winners.pop()])), INF),))
-    excluded = sum(group[m] for m in losers)
-    if excluded >= 1 - 1e-6:
+    points = [(t, p) for t, p in above.items()] + [(t, 1 - p) for t, p in below.items()]
+    for t, p in points:
+        for u, q in points:
+            if u > t and q - p > tolerance(min(p, q), cfg) + 1e-9:
+                raise Rejected(RejectReason.INCONSISTENT_PRICES)  # a harder line cannot be likelier
+    # The cheapest leg on each side sets the edge, so the result never beats any single leg.
+    p_above, p_below = min(above.values(), default=1.0), min(below.values(), default=1.0)
+    if p_above + p_below - 1 < 1e-9:
         raise Rejected(RejectReason.INCONSISTENT_PRICES)
-    return Region(var, ((-INF, float(-ndtri(excluded))),))
+    return Region(var, ((float(-ndtri(p_above)), float(ndtri(p_below))),)), (lo, hi)
 
 
-def regions_or_raise(legs: Sequence[MarketInfo], probs, siblings: Siblings, favorite, cfg: Config) -> list[Region]:
-    by_var: dict[Var, list[MarketInfo]] = defaultdict(list)
-    for leg in legs:
-        by_var[leg_var(leg, cfg)].append(leg)
-    per_event: dict[str, list[MarketInfo]] = defaultdict(list)
-    for leg in legs:
-        per_event[leg.event_id].append(leg)
-    for group in per_event.values():
-        if len(group) > 1 and any(leg.bet_type in cfg.score_exact_types for leg in group):
-            raise Rejected(RejectReason.UNSUPPORTED_COMBO)
-    return [
-        _winner_region(var, group, probs, siblings, cfg) if var.kind.startswith("winner:")
-        else _threshold_region(var, group, probs, siblings, favorite, cfg)
-        for var, group in sorted(by_var.items(), key=lambda kv: kv[0].name)
-    ]
+def winner_region(var: Var, legs: Sequence[MarketInfo], probs: dict[str, float], cfg: Config) -> Region:
+    """One race with one winner. The named winner sits at the top, excluded candidates are cut from it."""
+    winners = {leg.market_id: probs[leg.leg_id] for leg in legs if not leg.negated}
+    losers = {leg.market_id: 1 - probs[leg.leg_id] for leg in legs if leg.negated}
+    if len(winners) > 1 or winners.keys() & losers.keys():
+        raise Rejected(RejectReason.IMPOSSIBLE_COMBO)
+    total = sum((winners | losers).values())
+    if total > 1 + cfg.group_sum_tolerance + 1e-9:
+        raise Rejected(RejectReason.INCONSISTENT_PRICES)
+    if winners:
+        return Region(var, ((float(-ndtri(*winners.values())), INF),))
+    if total >= 1 - 1e-6:
+        raise Rejected(RejectReason.INCONSISTENT_PRICES)
+    return Region(var, ((-INF, float(-ndtri(total))),))
 
 
-def build_regions(
-    legs: Sequence[MarketInfo], probs: dict[str, float], siblings: Siblings = (), cfg: Config = DEFAULT
-) -> list[Region] | RejectReason:
-    """One region per hidden variable, with all legs on that variable already combined."""
-    try:
-        return regions_or_raise(legs, probs, siblings, favorites(legs, probs, siblings), cfg)
-    except Rejected as exc:
-        return exc.reason
+def variable_region(var: Var, legs: Sequence[MarketInfo], probs: dict[str, float], cfg: Config) -> Region:
+    if var.kind.startswith("winner:"):
+        return winner_region(var, legs, probs, cfg)
+    ref = reference_team(legs) if var.kind.endswith("margin") else None
+    return threshold_region(var, legs, probs, ref, cfg)[0]
+
+
+# --- Correlation between variables -----------------------------------------------------------
+
+
+def leans_up(region: Region) -> bool:
+    """Whether the region sits in the upper half of its variable."""
+    density = [np.exp(-np.square(iv) / 2) for iv in region.intervals]
+    return sum(d[0] - d[1] for d in density) >= 0
+
+
+def correlation_matrix(regions: Sequence[Region], model: CorrelationModel, side: int = 0) -> np.ndarray:
+    """side 0: best estimate. +1 / -1: each pair at whichever end raises / lowers the combo price."""
+    corr = np.eye(len(regions))
+    for i, a in enumerate(regions):
+        for j in range(i):
+            b = regions[j]
+            rho = model.rho(a.var, b.var)
+            direction = side if leans_up(a) == leans_up(b) else -side
+            corr[i, j] = corr[j, i] = rho.value if side == 0 else rho.hi if direction > 0 else rho.lo
+    for group in blocks(corr):
+        corr[np.ix_(group, group)] = nearest_psd(corr[np.ix_(group, group)])
+    return corr
 
 
 # --- Joint probability -----------------------------------------------------------------------

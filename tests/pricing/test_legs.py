@@ -36,6 +36,15 @@ def test_book_unconfirmed_for_31s_is_rejected():
     assert est(book(age_ms=31_000)) is RejectReason.STALE_PRICE
 
 
+def test_crossed_book_is_rejected_but_a_locked_one_is_not():
+    assert est(book(0.42, 0.40)) is RejectReason.CROSSED_BOOK
+    assert est(book(0.41, 0.41)).prob == pytest.approx(0.41)
+
+
+def test_book_confirmed_in_the_future_is_rejected():
+    assert est(book(age_ms=-1)) is RejectReason.STALE_PRICE
+
+
 def test_quiet_but_confirmed_book_is_accepted():
     quiet = LegPrice(0, 0, "mock", "L", to_e6(0.4), to_e6(0.42), to_e6(5000), to_e6(5000), NOW - 1000)
     assert isinstance(est(quiet), LegEstimate)

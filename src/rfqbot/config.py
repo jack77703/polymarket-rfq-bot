@@ -16,19 +16,24 @@ class Config:
     thin_depth_sigma: float = 0.01
     bar_sigma: float = 0.02
 
-    # Dependence between legs. Correlations are (value, low, high).
+    # Dependence between legs. Estimates are (value, low, high).
     void_probability: float = 0.002
     price_order_tolerance: float = 0.02
+    group_sum_tolerance: float = 0.06
     max_legs: int = 12
+    max_linked_legs: int = 6  # legs of one game or theme
     rho_same_game: tuple[float, float, float] = (0.2, -0.3, 0.7)
-    rho_same_event: tuple[float, float, float] = (0.7, 0.3, 0.95)
     rho_same_theme: tuple[float, float, float] = (0.3, 0.0, 0.6)
     rho_shrink_games: int = 200
     rho_limit: float = 0.95
     bootstrap_runs: int = 200
     theme_tags: tuple[str, ...] = ("iran", "russia", "ukraine", "china", "venezuela", "cuba", "trump")
-    # These are exact functions of the score, so a simple correlation with other legs would be wrong.
-    score_exact_types: tuple[str, ...] = ("exact_margin", "exact_score", "soccer_exact_score")
+
+    # Soccer score grid
+    dixon_coles: tuple[float, float, float] = (-0.05, -0.15, 0.05)
+    neutral_goals: tuple[float, float, float] = (2.7, 2.3, 3.2)  # used when the combo has no total
+    link_strength_range: tuple[float, float] = (0.85, 1.15)
+    max_grid_divergence: float = 0.25  # how far prices may bend the score model before we distrust them
 
     # Quote construction
     tick_e6: int = 1_000
