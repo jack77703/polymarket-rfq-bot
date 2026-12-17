@@ -71,6 +71,10 @@ class MarketInfo:
     start_ms: int | None
     exclusive_event: bool
     status: str
+    # What the market's YES side claims: a team name, "draw", "over", "under", or "yes" for anything else.
+    subject: str = "yes"
+    # True when this leg is the opposite (NO) side of that claim.
+    negated: bool = False
 
 
 @dataclass(frozen=True, slots=True)
