@@ -1,0 +1,12 @@
+.env
+*.db
+*.db-wal
+*.db-shm
+data/
+out/
+.venv/
+__pycache__/
+.pytest_cache/
+.ruff_cache/
+.superpowers/
+.DS_Store
