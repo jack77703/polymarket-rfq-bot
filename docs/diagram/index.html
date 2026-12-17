@@ -89,16 +89,16 @@ table{width:100%;border-collapse:collapse}th,td{text-align:left;vertical-align:t
 </section>
 <script>{
 const rows=[
-["Recorder","Logs in to the feed, saves requests, trades, leg prices and results. Reconnects by itself.","Lost data. Every disconnect is marked, and requests caught in it are not counted as expired.","Working on the mock feed. Live feed not tested yet"],
+["Recorder","Logs in to the feed, saves requests, trades, leg prices and results. Reconnects by itself.","Lost data. Every disconnect is marked, and requests caught in it are not counted as expired.","Built. Tested on the mock feed, not the live feed"],
 ["events.db","The permanent record. Raw messages can't be edited or deleted.","Arguments about what happened, and lookahead in the backtest.","Built"],
-["Leg prices","Turns an order book into a probability and an uncertainty.","Quoting from a thin, old or in-play market.","Built, in review"],
-["Combo price","Combines the legs using shared factors such as winning margin and total goals.","Underpricing legs that tend to win together. Impossible combos are rejected.","Built, in review"],
-["Correlation table","Measures how often leg types win together in finished games. Small samples stay near a cautious default.","Trusting a pattern seen in only a few games.","Method built, real history not loaded yet"],
-["Risk check","Limits loss per request ($500), market ($1,500), game ($2,500) and in total ($30,000).","One bad game sinking the account.","Next"],
-["Draft quote","Adds each margin to the fair price, with a reason.","Prices nobody can explain.","Built, in review"],
-["Paper fill","Compares our price with the one that really traded.","Flattering results. A quote that was late can't win.","Next"],
-["Portfolio","Tracks cash, open positions and profit or loss.","Forgetting quotes that might still fill: pending ones count too.","Next"],
-["Report","Shows rates, profit, swings, exposure and how results change with correlation.","Mixing real and simulated data: each source gets its own section.","Next"]];
+["Leg prices","Turns an order book into a probability and an uncertainty.","Quoting from a thin, old or in-play market.","Built"],
+["Combo price","Soccer legs share one table of final scores. Other sports link the winning margin and total points.","Underpricing legs that tend to win together. Impossible combos are rejected.","Built"],
+["Correlation table","Measures how often leg types win together in finished games. Small samples stay near a cautious default.","Trusting a pattern seen in only a few games.","Built, fitted on 1,091 real games"],
+["Risk check","Limits loss per request ($500), market ($1,500), game ($2,500) and in total ($30,000).","One bad game sinking the account.","Built"],
+["Draft quote","Adds each margin to the fair price, with a reason.","Prices nobody can explain.","Built"],
+["Paper fill","Compares our price with the one that really traded.","Flattering results. A quote that was late can't win.","Built"],
+["Portfolio","Tracks cash, open positions and profit or loss.","Forgetting quotes that might still fill: pending ones count too.","Built"],
+["Report","Shows rates, profit, swings, exposure and how results change with correlation.","Mixing real and simulated data: each source gets its own section.","Built"]];
 document.getElementById("parts").innerHTML=rows.map(r=>"<tr>"+r.map(c=>`<td>${c}</td>`).join("")+"</tr>").join("");
 }</script>
 </body></html>

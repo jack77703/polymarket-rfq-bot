@@ -104,7 +104,8 @@ def _example(events: EventStore, store: DecisionStore, run: str) -> str:
     if not quotes:
         return "<p>No quotes were made.</p>"
     filled = {f["rfq_id"] for f in store.rows("fills", run)}
-    q = max(quotes, key=lambda q: (q["rfq_id"] in filled, abs(q["fair_e6"] - q["independent_e6"])))
+    q = max(quotes, key=lambda q: (q["rfq_id"] in filled, q["fair_hi_e6"] - q["fair_lo_e6"] >= 1_000,
+                                   abs(q["fair_e6"] - q["independent_e6"])))
     rows, price = [["Legs multiplied as if independent", "", f"{q['independent_e6'] / E6:.4f}", ""]], q["independent_e6"]
     for a in json.loads(q["adjustments"]):
         price += a["amount_e6"]
@@ -183,6 +184,8 @@ def _section(events: EventStore, store: DecisionStore, cfg: Config, out: Path, s
         parts.append(line_chart(
             out, f"{source}_shortfall.csv", "Average portfolio loss in the worst 1% of simulated outcomes", times,
             {"Our correlations": column("es_e6"), "No correlation": column("es_independent_e6")}, limit=("Limit", cfg.limit_expected_shortfall)))
+        parts.append("<p class='soft'>\"No correlation\" shuffles every leg's outcomes separately. It can be higher or lower, "
+                     "because links between legs add risk to some positions and offset others.</p>")
 
     names = {"market_type": "Results by market type", "bet_type": "Results by bet type",
              "combo_size": "Results by combo size", "same_game": "Same game against separate games"}

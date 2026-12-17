@@ -10,7 +10,8 @@ Needs [uv](https://docs.astral.sh/uv/). No account and no network are needed aft
 
 ```sh
 uv sync
-uv run rfqbot demo          # simulate 3,000 RFQs, backtest them, write reports/demo/report.html
+uv run rfqbot demo          # simulate 3,000 RFQs and write reports/demo/report.html (about 5 minutes)
+uv run rfqbot demo --rfqs 500 --days 4   # a quicker version
 uv run pytest               # run the tests
 ```
 
@@ -66,7 +67,7 @@ treated as independent.
 4. Resample whole games to get a range. The range sets part of the quote's margin.
 5. Refit at each UTC midnight, using only results known by then.
 
-The fit uses {GAMES} real finished games in `sample_data/history`. Totals lines are chosen by their price before the game. An
+The fit uses 1,091 real finished games in `sample_data/history`. Totals lines are chosen by their price before the game. An
 earlier version used the most traded line, which leaked results: a 6.5 line is busy only when many goals are scored.
 
 ### From fair price to quote
@@ -101,14 +102,46 @@ so the report compares expected with realized profit on our fills.
 
 ## Results
 
-{RESULTS}
+**Real games: does the correlation model help?** For 1,091 finished games we priced pairs of legs from pre-game prices and
+compared the forecasts with the results. The model used only games that had finished earlier.
+
+| Pairs | Games | Happened | Model | Multiplying the legs | Forecast gain, 95% range |
+|---|---|---|---|---|---|
+| Soccer, all | 580 | 21.4% | 21.9% | 20.1% | +0.0029 to +0.0092 |
+| Soccer, both teams score + over | 580 | 42.1% | 42.2% | 30.4% | +0.0093 to +0.0502 |
+| NFL, winner + over | 182 | 29.7% | 22.6% | 22.8% | -0.0108 to +0.0039 |
+| College football, winner + over | 133 | 21.8% | 21.5% | 21.7% | -0.0068 to +0.0155 |
+| NBA, winner + over | 196 | 29.1% | 22.1% | 22.6% | -0.0137 to +0.0095 |
+
+The soccer model is clearly better than assuming independence. For the other sports there is **no evidence of a benefit yet**,
+and both forecasts were too low for the NFL and NBA.
+
+**Simulated RFQs (`rfqbot demo`).** This tests the software, not the strategy.
+
+| Measure | Result |
+|---|---|
+| Received, quoted, rejected, late, cancelled | 3,000, 2,724, 163, 62, 51 |
+| Market executed, expired, unknown | 1,761, 1,238, 1 |
+| Quote rate, execution rate | 90.8%, 18.5% |
+| Our fills | 503 |
+| Expected P&L from the model | $1,126 |
+| Worth of the same fills at the simulator's true odds | $703 |
+| Realized P&L, 95% range | -$51 (-$4,246 to $3,338) |
+| Maximum downswing, upswing | $1,848 (3.7%), $1,533 (3.1%) |
+
+The model overstates its edge by about a third. That is the winner's curse: we win more often when our price is wrong. Realized
+P&L is mostly luck at this sample size, as the wide range shows.
 
 ## Known limits
 
-- **The live feed is untested.** {LIVE}
+- **The live feed is untested.** The listener is tested against a mock server that drops, freezes, repeats and sends bad messages. It has
+  not yet logged in to Polymarket, so no real RFQs are in the results.
 - The feed does not publish expirations or cancellations by other makers. An RFQ counts as expired when no trade is reported
   within 131 seconds of its deadline. Cancellations are cancellations of our own drafts.
 - RFQs open during a disconnect are marked `UNKNOWN` and left out of the execution rate.
+- The soccer low-score correction sits at the edge of its allowed range before shrinking, so treat it as rough.
+- Open quotes are revised when a leg price moves, but not when only our inventory changes.
+- Pending quotes count in full toward every exposure limit, but at 35% toward the simulated worst-case limit.
 - Margins and limits are judgment calls, not fitted to real fills.
 - The topic correlation is a default. There was not enough settled political data to estimate it.
 - Past trades from Dune contain no unfilled requests, so they cannot give quote or execution rates.
