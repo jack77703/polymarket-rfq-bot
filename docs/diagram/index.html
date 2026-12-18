@@ -32,13 +32,14 @@ table{width:100%;border-collapse:collapse}th,td{text-align:left;vertical-align:t
 <h1>How the RFQ bot works</h1>
 <p>It listens to people asking for combo prices, works out what it would have quoted, and tracks the result with $50,000 of pretend money. It never sends a quote or an order.</p>
 <figure><div class="scroll">
-<svg viewBox="0 0 1000 776" role="img" aria-label="Four public data sources feed a recorder, which appends to an event log. The engine reads the log live or in replay, prices each request, checks risk, drafts a quote, decides paper fills and updates the portfolio. Decisions go to a second database and then the report." fill="none" stroke="currentColor" stroke-width="1.5">
+<svg viewBox="0 0 1000 776" role="img" aria-label="Four public data sources feed a recorder, which appends to an event log. A simulator and an import of past trades can fill an event log too. The engine reads the log live or in replay, prices each request, checks risk, drafts a quote, decides paper fills and updates the portfolio. Decisions go to a second database and then the report." fill="none" stroke="currentColor" stroke-width="1.5">
 <defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="currentColor" stroke="none"/></marker>
 <marker id="h" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="var(--hot)" stroke="none"/></marker></defs>
 <rect x="40" y="24" width="210" height="66"/><rect x="277" y="24" width="210" height="66"/><rect x="513" y="24" width="210" height="66"/><rect x="750" y="24" width="210" height="66"/>
 <path d="M145 90V146" marker-end="url(#a)"/><path d="M382 90V146" marker-end="url(#a)"/><path d="M618 90V146" marker-end="url(#a)"/><path d="M855 90V146" marker-end="url(#a)"/><path d="M500 222V270" marker-end="url(#a)"/><path d="M420 334V388" marker-end="url(#a)"/><path d="M580 334V388" marker-end="url(#a)"/>
 <rect x="40" y="148" width="920" height="74" fill="var(--bg)"/>
 <rect x="300" y="272" width="400" height="62" rx="20" fill="var(--bg)"/>
+<rect x="40" y="272" width="196" height="62" stroke-dasharray="5 4"/><rect x="764" y="272" width="196" height="62" stroke-dasharray="5 4"/><path d="M236 303H298" marker-end="url(#a)"/><path d="M764 303H702" marker-end="url(#a)"/>
 <rect x="40" y="390" width="920" height="258" stroke-width="2.5"/>
 <rect x="62" y="444" width="156" height="78" fill="var(--bg)"/><rect x="242" y="444" width="156" height="78" fill="var(--bg)"/><rect x="422" y="444" width="156" height="78" fill="var(--bg)"/><rect x="602" y="444" width="156" height="78" stroke="var(--hot)" stroke-width="2.5"/><rect x="782" y="444" width="156" height="78" fill="var(--bg)"/>
 <path d="M218 483H240" marker-end="url(#a)"/><path d="M398 483H420" marker-end="url(#a)"/><path d="M578 483H600" marker-end="url(#a)"/><path d="M758 483H780" marker-end="url(#a)"/><path d="M860 522V572" marker-end="url(#a)"/><path d="M320 574V524" marker-end="url(#a)"/>
@@ -48,32 +49,32 @@ table{width:100%;border-collapse:collapse}th,td{text-align:left;vertical-align:t
 <rect x="140" y="698" width="320" height="60" rx="20" fill="var(--bg)"/><rect x="558" y="698" width="302" height="60"/>
 <g fill="currentColor" stroke="none" font-size="15" font-weight="600" text-anchor="middle">
 <text x="145" y="52">RFQ feed</text><text x="382" y="52">Order books</text><text x="618" y="52">Market list</text><text x="855" y="52">Results</text>
-<text x="500" y="178" font-size="17">Recorder</text><text x="500" y="298">events.db</text>
+<text x="500" y="178" font-size="17">Recorder</text><text x="500" y="298">events.db</text><text x="138" y="298">Simulator</text><text x="862" y="298">Dune import</text>
 <text x="140" y="477">Leg prices</text><text x="320" y="477">Combo price</text><text x="500" y="477">Risk check</text><text x="680" y="477">Draft quote</text><text x="860" y="477">Paper fill</text>
 <text x="320" y="599">Correlation table</text><text x="790" y="599">Portfolio</text><text x="300" y="724">decisions.db</text><text x="709" y="724">Report</text></g>
 <text x="62" y="422" fill="currentColor" stroke="none" font-size="17" font-weight="600">Engine: the same code live and in replay</text>
 <g fill="var(--soft)" stroke="none" font-size="13" text-anchor="middle">
 <text x="145" y="73">requests and trades</text><text x="382" y="73">best prices and depth</text><text x="618" y="73">teams, lines, start times</text><text x="855" y="73">final payout of each leg</text>
-<text x="500" y="203">always on, only listens, saves each message before using it</text><text x="500" y="320">every message, in arrival order</text>
+<text x="500" y="203">always on, only listens, saves each message before using it</text><text x="500" y="320">every message, in arrival order</text><text x="138" y="320">made-up games and requests</text><text x="862" y="320">real past trades</text>
 <text x="140" y="501">chance of each leg</text><text x="320" y="501">links the legs</text><text x="500" y="501">room under limits</text><text x="680" y="501">stored, never sent</text><text x="860" y="501">would we have won?</text>
 <text x="320" y="618">from finished games</text><text x="790" y="618">$50k cash, positions, profit and loss</text><text x="300" y="744">quotes, reasons, fills</text><text x="709" y="744">charts, rates, sensitivity</text></g>
 <g fill="currentColor" stroke="none" font-size="13"><text x="408" y="366" text-anchor="end">live: as it arrives</text><text x="592" y="366">replay: same order, later</text><text x="512" y="250">appends</text><text x="850" y="553" text-anchor="end">adds a position</text><text x="312" y="676">writes every decision</text></g>
 <text x="512" y="562" fill="var(--hot)" stroke="none" font-size="13" font-weight="600">how full are we?</text>
 </svg></div>
-<figcaption>Read it top to bottom. The orange loop is the key one: as the book fills up, new quotes get more expensive, smaller, or are refused.</figcaption></figure>
+<figcaption>Read it top to bottom. Dashed boxes are other ways to fill an event log: today's backtest uses the simulator. The orange loop is the key one: as the book fills up, new quotes get more expensive, smaller, or are refused.</figcaption></figure>
 </header>
 <section class="wide">
 <h2>Follow one request through it</h2>
 <ol>
-<li><b>A request arrives</b><span>Someone wants $100 of "Team A wins" and "over 2.5 goals". The recorder saves the request and the current price of both legs.</span><em>400 ms to quote</em></li>
-<li><b>Price each leg</b><span>The order books give the chance of each part alone. Thin, stale or already started markets are rejected here.</span><em>62% and 55%</em></li>
-<li><b>Price them together</b><span>Favorites winning and high scores tend to happen together, so the true chance is higher than 62% × 55% = 34.1%.</span><em>38.7%</em></li>
-<li><b>Check the risk</b><span>How much is already riding on this market, this game and the whole book? That sets the size, or rejects the request.</span><em>$143 at risk</em></li>
-<li><b>Draft the quote</b><span>Margins are added for profit, uncertainty and inventory. Each one is saved with its reason.</span><em>41.2 cents</em></li>
-<li><b>Decide the paper fill</b><span>If the feed shows the request traded at a price worse for the requester than ours, we count it as won. If it never traded, we don't.</span><em>expected gain $6</em></li>
-<li><b>Settle it</b><span>When the game ends, the real result gives the profit or loss, and the cash is released.</span><em>+$100 or −$143</em></li>
+<li><b>A request arrives</b><span>Someone wants about $39 of "Team A wins" and "over 1.5 goals" in one soccer game. The recorder saves the request and the current price of both legs.</span><em>400 ms to quote</em></li>
+<li><b>Price each leg</b><span>The order books give the chance of each part alone. Thin, stale or already started markets are rejected here.</span><em>59.3% and 76.7%</em></li>
+<li><b>Price them together</b><span>Multiplying gives 45.5%. But a team that wins has scored, so "over 1.5" is more likely too. The table of final scores accounts for that.</span><em>48.2%</em></li>
+<li><b>Check the risk</b><span>The fullest limit this touches is 71% used, so the bot still quotes but charges more. From 75% it would also shrink the size, and at 100% refuse.</span><em>$38 at risk</em></li>
+<li><b>Draft the quote</b><span>Margins are added for profit, uncertainty and inventory. Each one is saved with its reason.</span><em>50.9 cents</em></li>
+<li><b>Decide the paper fill</b><span>The request traded at 51.3 cents. Ours was cheaper for the requester, so we count it as won. If it had never traded, we wouldn't.</span><em>expected gain $2.05</em></li>
+<li><b>Settle it</b><span>Both legs won, so we pay out and lose this one. Had either leg lost, we would have made $38.98.</span><em>−$37.60</em></li>
 </ol>
-<p style="color:var(--soft);font-size:14px">Illustrative numbers from the design document, assuming a correlation of 0.30.</p>
+<p style="color:var(--soft);font-size:14px">A real decision by the bot on a simulated request (generated-1-2182 in the demo).</p>
 </section>
 <section>
 <h2>What each part does</h2>
@@ -87,18 +88,30 @@ table{width:100%;border-collapse:collapse}th,td{text-align:left;vertical-align:t
 <li><b>Fills are estimates</b><span>We never send quotes, so we can't know for sure what we would have won. The report shows strict, middle and generous versions.</span><em></em></li>
 </ol>
 </section>
+<section>
+<h2>What we know so far</h2>
+<table class="stack"><thead><tr><th>Question</th><th>Answer</th><th>Evidence</th></tr></thead><tbody>
+<tr><td>Does linking soccer legs help?</td><td>Yes. "Both teams score" and "over" happened together 42.1% of the time. The model said 42.2%, multiplying said 30.4%.</td><td>580 real games</td></tr>
+<tr><td>And for NFL, college football and NBA?</td><td>Not proven. The gain could be zero.</td><td>511 real games</td></tr>
+<tr><td>Does the whole system work?</td><td>Yes. It quoted 2,724 of 3,000 requests and won 503.</td><td>Simulated requests</td></tr>
+<tr><td>Would it make money?</td><td>Unknown. In the simulation it expected $1,126 and ended at −$51, which is mostly luck at this size.</td><td>No real requests yet</td></tr>
+<tr><td>Does it work on the live feed?</td><td>Unknown. It has never logged in.</td><td>Tested on a mock feed only</td></tr>
+</tbody></table>
+</section>
 <script>{
 const rows=[
-["Recorder","Logs in to the feed, saves requests, trades, leg prices and results. Reconnects by itself.","Lost data. Every disconnect is marked, and requests caught in it are not counted as expired.","Built. Tested on the mock feed, not the live feed"],
+["Recorder","Logs in to the feed, saves requests, trades, leg prices and results. Reconnects by itself.","Lost data. Every disconnect is marked, and requests caught in it are marked unknown, not expired.","Built. Tested on the mock feed, not the live feed"],
 ["events.db","The permanent record. Raw messages can't be edited or deleted.","Arguments about what happened, and lookahead in the backtest.","Built"],
+["Simulator","Plays made-up games, prices and requests, so the whole system can be tested with no account.","Waiting for real data before finding bugs. Its results are labeled as simulated.","Built"],
+["Dune import","Loads real past combo trades from a CSV file.","Having no real trades to test on. It holds no unfilled requests, so it can't give quote rates.","Built. No real file loaded yet"],
 ["Leg prices","Turns an order book into a probability and an uncertainty.","Quoting from a thin, old or in-play market.","Built"],
 ["Combo price","Soccer legs share one table of final scores. Other sports link the winning margin and total points.","Underpricing legs that tend to win together. Impossible combos are rejected.","Built"],
-["Correlation table","Measures how often leg types win together in finished games. Small samples stay near a cautious default.","Trusting a pattern seen in only a few games.","Built, fitted on 1,091 real games"],
-["Risk check","Limits loss per request ($500), market ($1,500), game ($2,500) and in total ($30,000).","One bad game sinking the account.","Built"],
+["Correlation table","Measures how often leg types win together in finished games. Small samples stay near a cautious default.","Trusting a pattern seen in only a few games.","Built. 1,091 real games for live use; the simulated backtest uses its own games"],
+["Risk check","Limits loss per request ($500), market ($1,500), game ($2,500), topic ($5,000) and in total ($30,000). Also caps the average loss in the worst 1% of outcomes ($5,000), and stops quoting after a $2,500 fall in a day.","One bad game sinking the account.","Built"],
 ["Draft quote","Adds each margin to the fair price, with a reason.","Prices nobody can explain.","Built"],
-["Paper fill","Compares our price with the one that really traded.","Flattering results. A quote that was late can't win.","Built"],
+["Paper fill","Compares our price with the one that really traded.","Flattering results. A late quote can't win, and a trade reported after its request expired counts only if it fits the limits.","Built"],
 ["Portfolio","Tracks cash, open positions and profit or loss.","Forgetting quotes that might still fill: pending ones count too.","Built"],
-["Report","Shows rates, profit, swings, exposure and how results change with correlation.","Mixing real and simulated data: each source gets its own section.","Built"]];
+["Report","Shows rates, profit, swings, exposure and how results change with correlation. Warns that expected profit is optimistic.","Mixing real and simulated data: each source gets its own section.","Built"]];
 document.getElementById("parts").innerHTML=rows.map(r=>"<tr>"+r.map(c=>`<td>${c}</td>`).join("")+"</tr>").join("");
 }</script>
 </body></html>
