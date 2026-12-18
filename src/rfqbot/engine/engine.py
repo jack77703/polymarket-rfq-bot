@@ -17,7 +17,7 @@ from rfqbot.market_data.metadata import category
 from rfqbot.pricing.combo import ComboPrice, price_combo
 from rfqbot.pricing.legs import LegEstimate, RejectReason, estimate_leg
 from rfqbot.pricing.quote import InventoryView, Quote, build_quote
-from rfqbot.risk.limits import SizeDecision, decide_size, touched_usage
+from rfqbot.risk.limits import SizeDecision, blocked_by, decide_size, touched_usage
 from rfqbot.risk.portfolio import Portfolio, Position, Settled
 from rfqbot.risk.scenario import BookScenario
 from rfqbot.store.decisions import DecisionStore
@@ -379,7 +379,8 @@ class Engine:
         item = self.open.get(trade.rfq_id) or self.done.pop(trade.rfq_id, None)
         if item is None:
             return
-        late = " (reported late)" if item.market else ""
+        reserved = item.market is None  # capital is released once an RFQ expires or its outcome is unknown
+        late = "" if reserved else " (reported late)"
         self._end(item, "EXECUTED", f"traded at {trade.price_e6 / E6:.3f}{late}")
         self.store.update_rfq(trade.rfq_id, trade_price_e6=trade.price_e6, trade_size_e6=trade.size_e6)
         if item.final is None:
@@ -388,14 +389,17 @@ class Engine:
         shares = paper_fill(trade.direction, quote.quote_e6, size.shares_e6, trade.price_e6, trade.size_e6,
                             self.mode, trade.rfq_id, self.cfg.seed)
         if shares:
-            self._fill(item, shares)
+            self._fill(item, shares, reserved)
 
-    def _fill(self, item: OpenRfq, shares: int) -> None:
+    def _fill(self, item: OpenRfq, shares: int, reserved: bool) -> None:
         rfq, quote = item.rfq, item.final.quote
         side = "NO" if rfq.direction == "BUY" else "YES"
         price = E6 - quote.quote_e6 if side == "NO" else quote.quote_e6
         position = Position(rfq.rfq_id, side, shares, -(-shares * price // E6), tuple(i.leg_id for i in item.infos),
                             quote.fair_e6, self.now)
+        if not reserved and (limit := blocked_by(position.cost_e6, item.infos, self.portfolio, self.scenario.es_e6, self.cfg)):
+            self._log(rfq.rfq_id, "NOT_FILLED", f"reported too late to fit the {limit} limit")
+            return
         self.store.put("fills", rfq_id=rfq.rfq_id, ms=self.now, side=side, shares_e6=shares, price_e6=price,
                        cost_e6=position.cost_e6, expected_pnl_e6=quote.edge_per_share_e6 * shares // E6)
         self._log(rfq.rfq_id, "FILLED", f"{shares / E6:.2f} {side} shares at {price / E6:.3f}")

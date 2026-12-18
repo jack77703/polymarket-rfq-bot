@@ -110,6 +110,22 @@ def test_trades_reported_late_cannot_break_a_limit(rig):
     assert max(rig.engine.portfolio.exposure("market", "executed").values()) <= 1_500 * E6
 
 
+def test_trades_reported_after_expiry_cannot_break_a_limit(rig):
+    """The capital is free again by then, so each fill must fit the limits as they are now."""
+    for i in range(30):
+        rig.price("a", ms=i * 200_000)
+        rig.price("b", ms=i * 200_000)
+        rig.rfq(f"r{i}", ms=1_000 + i * 200_000, size=2_000)
+    rig.price("a", ms=8_000_000)
+    assert {r["market"] for r in rig.rows("rfqs")} == {"EXPIRED"}
+    for i in range(30):
+        rig.trade(f"r{i}", ms=8_000_000 + i * 1_000, size=5_000)
+    assert len(rig.rows("fills")) >= 2
+    assert max(rig.engine.portfolio.exposure("market", "executed").values()) <= 1_500 * E6
+    assert {r["market"] for r in rig.rows("rfqs")} == {"EXECUTED"}
+    assert "NOT_FILLED" in rig.states("r29")
+
+
 def test_expiry_that_happened_during_an_outage_becomes_unknown(rig):
     """After the laptop sleeps, timers run before the gap is reported."""
     rig.rfq()

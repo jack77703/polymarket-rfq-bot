@@ -33,7 +33,8 @@ def report(tmp_path_factory):
 
 def test_example_names_every_leg_with_its_probability(report):
     example = report[1].split("Example quote")[1]
-    assert "Chance of this leg" in example and "Team" in example or "event" in example
+    table = example.split("Chance of this leg")[1].split("</table>")[0]
+    assert len(re.findall(r"\d+\.\d%", table)) >= 2
 
 
 def test_report_compares_model_edge_with_the_true_odds_of_the_simulation(report):

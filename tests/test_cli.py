@@ -1,4 +1,6 @@
+import re
 import sqlite3
+import time
 
 import pytest
 
@@ -30,6 +32,19 @@ def test_mock_recording_can_be_quoted_and_explained(tmp_path, capsys):
     with sqlite3.connect(decisions) as d:
         (rfq,) = d.execute("SELECT rfq_id FROM quotes LIMIT 1").fetchone()
     capsys.readouterr()
-    assert main(["explain", rfq, "--decisions", decisions]) == 0
+    assert main(["explain", rfq, "--decisions", decisions, "--db", db]) == 0
     text = capsys.readouterr().out
+    assert len(re.findall(r"^  leg .*[A-Za-z]{4}.* \d+\.\d%$", text, re.MULTILINE)) >= 2  # names, not just IDs
     assert "base_margin" in text and "RECEIVED" in text
+
+
+def test_restarted_mock_recording_records_the_gap_and_new_rfqs(tmp_path, monkeypatch):
+    db = str(tmp_path / "e.db")
+    count = lambda sql: sqlite3.connect(db).execute(sql).fetchone()[0]
+    assert main(["record", "--mock", "--seconds", "1.5", "--db", db]) == 0
+    rfqs, gaps = count("SELECT count(*) FROM rfqs"), count("SELECT count(*) FROM connection_gaps")
+    time.sleep(1.1)
+    assert main(["record", "--mock", "--seconds", "1.5", "--db", db]) == 0
+    assert count("SELECT count(*) FROM rfqs") >= rfqs + 5
+    longest = count("SELECT max(end_ms - start_ms) FROM connection_gaps")
+    assert count("SELECT count(*) FROM connection_gaps") > gaps and longest >= 1_000

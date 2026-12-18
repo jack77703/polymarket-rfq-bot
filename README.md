@@ -143,6 +143,8 @@ P&L is mostly luck at this sample size, as the wide range shows.
   within 131 seconds of its deadline. Cancellations are cancellations of our own drafts.
 - RFQs open during a disconnect are marked `UNKNOWN` and left out of the execution rate.
 - The soccer low-score correction sits at the edge of its allowed range before shrinking, so treat it as rough.
+- If a trade is reported after its RFQ expired, the capital is no longer reserved. The fill then counts only if it still fits
+  every limit. Otherwise it is logged as `NOT_FILLED`. This never happened in the demo.
 - Open quotes are revised when a leg price moves, but not when only our inventory changes.
 - Pending quotes count in full toward every exposure limit, but at 35% toward the simulated worst-case limit.
 - Margins and limits are judgment calls, not fitted to real fills.

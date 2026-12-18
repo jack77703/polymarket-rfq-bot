@@ -29,6 +29,16 @@ def touched_usage(infos: list[MarketInfo], portfolio: Portfolio, es_e6: int, cfg
     return max([*shares, es_e6 / _limit_e6("expected_shortfall", cfg)])
 
 
+def blocked_by(cost_e6: int, infos: list[MarketInfo], portfolio: Portfolio, es_e6: int, cfg: Config) -> str | None:
+    """The first limit a fill of this cost would break, or None. For fills that no longer hold reserved capital."""
+    if cost_e6 > portfolio.available_e6:
+        return "cash"
+    for key in sorted(exposure_keys(infos)):
+        if portfolio.used_e6(key) + cost_e6 > _limit_e6(key[0], cfg):
+            return key[0]
+    return "expected_shortfall" if es_e6 + cost_e6 > _limit_e6("expected_shortfall", cfg) else None
+
+
 def decide_size(
     direction: Direction, quote_e6: int, requested_e6: int, infos: list[MarketInfo], portfolio: Portfolio,
     es_e6: int, daily_fall_e6: int, cfg: Config,
