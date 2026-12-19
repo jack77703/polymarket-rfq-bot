@@ -10,4 +10,4 @@ __pycache__/
 .ruff_cache/
 .superpowers/
 .DS_Store
-reports/
+/reports/

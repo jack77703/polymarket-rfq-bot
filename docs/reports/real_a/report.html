@@ -1,0 +1,1525 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>RFQ bot backtest</title><style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#191919);--ink:light-dark(#191919,#efefef);
+--soft:light-dark(#666,#9c9c9c);--line:light-dark(#e4e4e4,#333);--s1:light-dark(#257de0,#338ced);
+--s2:light-dark(#f47230,#e76624);--s3:light-dark(#00b894,#00a888)}
+*{box-sizing:border-box}body{margin:0 auto;max-width:980px;padding:32px 20px 80px;background:var(--bg);color:var(--ink);
+font:16px/1.55 system-ui,sans-serif}h1{font-size:34px;line-height:1.1;margin:0 0 8px}h2{font-size:26px;margin:56px 0 4px}
+h3{font-size:17px;margin:32px 0 8px}p{max-width:70ch}a{color:inherit}.soft,figcaption{color:var(--soft);font-size:14px}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:18px;margin:20px 0}
+.tiles div span{display:block;color:var(--soft);font-size:14px}.tiles b{font-size:25px;font-weight:600}
+table{border-collapse:collapse;width:100%;font-size:14.5px}th,td{padding:7px 14px 7px 0;border-bottom:1px solid var(--line);
+text-align:right;font-variant-numeric:tabular-nums;vertical-align:top}th{color:var(--soft);font-weight:500}
+th:first-child,td:first-child,td.text,th.text{text-align:left}.scroll{overflow-x:auto}figure{margin:0}
+svg{display:block;width:100%;min-width:560px;height:auto;font-size:12px}svg text{fill:var(--soft)}svg .ink{fill:var(--ink)}
+.grid{stroke:var(--line)}.axis{stroke:var(--soft)}.limit{stroke:var(--soft);stroke-width:1.5;stroke-dasharray:6 4}
+polyline{fill:none;stroke-width:2;stroke-linejoin:round}.s1{stroke:var(--s1)}.s2{stroke:var(--s2)}.s3{stroke:var(--s3)}
+.f1{fill:var(--s1)}.f2{fill:var(--s2)}.f3{fill:var(--s3)}.hit{fill:transparent}.hit:hover{fill:var(--line);opacity:.5}
+</style></head><body><h1>RFQ bot backtest</h1><p>Paper trading only. The bot never sends a quote or an order. Starting capital is $50,000. Each data source has its own section and they are never added together.</p><section id="source-dune"><h2>Past Polymarket combo trades</h2><p class="soft">Real trades from the blockchain. Only requests that traded are on record, so quote and execution rates cannot be measured here. Leg prices are one-minute prices, because past order books are not public.</p><div class="tiles"><div><span>RFQs received</span><b>2,973</b></div><div><span>Quoted</span><b>1,434</b></div><div><span>Rejected</span><b>1,539</b></div><div><span>Expired</span><b>0</b></div><div><span>Executed by the market</span><b>2,973</b></div><div><span>Filled by us</span><b>119</b></div><div><span>Quote rate</span><b>48.2%</b></div><div><span>Execution rate</span><b>n/a</b></div><div><span>Expected P&amp;L</span><b>$264</b></div><div><span>Realized P&amp;L</span><b>−$1,786</b></div><div><span>Maximum downswing</span><b>$2,416 (4.8%)</b></div><div><span>Maximum upswing</span><b>$398 (0.8%)</b></div></div><p>Execution rate is our fills divided by quoted RFQs whose outcome is known. The market as a whole executed n/a of RFQs. 0 quotes were late, 0 were cancelled in time, 0 RFQs have an unknown outcome because the feed was down, and 0 were still open at the end. 107 of 119 fills have settled: we expected $228 on those and got −$1,786. The 95% range for realized P&L is −$3,928 to $216.</p><p><b>Expected P&L is optimistic.</b> We win an RFQ when our price is better than everyone else's, and that happens more often when our price is wrong. This is the winner's curse, and expected P&L does not correct for it.</p><h3>Results under each fill assumption</h3><div class="scroll"><table><thead><tr><th>Assumption</th><th>Fills</th><th>Execution rate</th><th>Expected P&amp;L</th><th>Realized P&amp;L</th><th>Downswing</th></tr></thead><tbody><tr><td>Strict: must beat the trade price</td><td>119</td><td>n/a</td><td>$264</td><td>−$1,786</td><td>$2,416 (4.8%)</td></tr><tr><td>Middle: wins half of ties</td><td>125</td><td>n/a</td><td>$282</td><td>−$2,235</td><td>$2,868 (5.7%)</td></tr><tr><td>Generous: wins every tie</td><td>128</td><td>n/a</td><td>$301</td><td>−$1,906</td><td>$2,610 (5.2%)</td></tr></tbody></table></div><figure data-csv="dune_equity.csv"><h3>Portfolio value over time (cash plus open positions at model value)</h3><div class="scroll"><svg viewBox="0 0 720 240" role="img" aria-label="Portfolio value over time (cash plus open positions at model value)"><line class="grid" x1="64" x2="590" y1="190.5" y2="190.5"/><text x="56" y="194.5" text-anchor="end">$48,000</text><line class="grid" x1="64" x2="590" y1="116.0" y2="116.0"/><text x="56" y="120.0" text-anchor="end">$49,000</text><line class="grid" x1="64" x2="590" y1="41.5" y2="41.5"/><text x="56" y="45.5" text-anchor="end">$50,000</text><text x="64.0" y="232" text-anchor="start">12 Dec 22:58</text><text x="239.3" y="232" text-anchor="middle">14 Dec 22:39</text><text x="414.7" y="232" text-anchor="middle">16 Dec 22:20</text><text x="590.0" y="232" text-anchor="end">18 Dec 22:00</text><polyline class="s1" points="64.0,41.5 64.1,41.5 66.8,41.5 67.8,41.5 71.4,41.5 75.1,41.5 77.9,41.4 78.8,41.4 80.8,41.2 82.5,41.2 83.4,41.1 86.1,41.1 89.6,41.2 89.8,41.2 93.5,41.2 96.7,41.3 97.2,41.3 99.9,41.2 99.9,41.2 99.9,41.1 99.9,41.1 99.9,40.9 99.9,40.9 99.9,40.8 99.9,40.8 99.9,40.8 99.9,40.7 100.0,40.7 100.8,40.8 101.3,40.4 104.5,40.4 105.5,40.3 108.2,40.3 111.0,39.9 111.9,39.9 115.6,39.9 116.4,39.9 116.5,39.9 119.2,39.8 121.9,46.9 122.9,47.3 124.8,46.8 126.6,47.0 127.4,46.9 127.6,47.1 127.7,46.3 127.9,46.2 128.5,46.1 128.7,46.1 130.3,46.4 132.3,45.5 133.0,45.4 133.0,45.3 133.0,45.2 133.0,44.7 133.9,44.7 134.9,44.6 135.7,44.5 135.7,43.9 135.8,43.7 136.1,43.7 136.1,43.7 136.9,44.0 136.9,36.7 137.6,36.7 138.5,36.7 138.5,36.7 139.6,29.3 140.7,30.3 141.3,29.1 141.3,29.1 144.0,29.0 144.2,23.8 145.0,23.8 146.0,23.0 146.0,25.1 146.1,25.5 148.7,25.2 148.9,27.1 149.0,27.2 149.5,27.1 149.6,28.4 149.6,27.2 149.6,25.9 149.7,28.3 149.7,28.3 149.7,29.3 150.7,29.3 151.2,45.0 151.7,45.1 151.7,45.1 152.3,46.0 152.6,37.6 153.4,60.2 153.4,60.2 153.9,60.3 153.9,60.3 154.0,60.5 155.1,55.9 156.0,55.9 158.6,55.9 159.7,55.9 159.9,55.7 159.9,55.7 163.2,55.7 163.4,55.7 167.0,55.7 168.8,55.6 170.7,55.7 173.7,55.2 173.7,55.2 174.4,55.3 178.1,55.3 181.8,55.3 181.9,56.5 185.3,55.9 185.4,55.8 185.4,55.9 188.2,55.8 189.1,55.8 192.8,55.2 196.4,55.2 196.5,55.2 196.5,56.1 197.4,56.6 197.4,56.6 200.1,56.6 201.9,56.6 203.8,56.6 207.4,55.2 207.4,55.2 207.5,54.8 209.6,55.2 210.2,55.4 210.3,55.4 211.2,55.4 212.9,53.5 213.0,53.4 213.0,53.4 214.8,55.8 218.4,62.5 218.4,62.4 218.4,62.2 218.5,63.3 219.6,61.6 220.7,61.6 220.8,61.7 222.2,64.5 224.0,64.4 224.5,81.4 225.9,81.4 226.8,81.3 227.7,82.3 227.7,83.6 228.0,85.6 228.0,85.8 228.1,85.8 229.6,85.3 229.6,85.3 229.6,85.3 231.3,85.3 231.6,85.3 232.8,90.5 233.2,90.5 233.8,90.7 233.8,89.9 236.9,90.1 237.4,89.3 237.7,89.3 237.8,89.3 237.8,81.5 237.8,81.5 237.8,81.7 238.1,83.3 238.1,83.4 238.1,78.4 238.2,78.5 238.2,78.5 240.0,78.7 240.0,79.0 240.5,79.0 240.5,79.0 240.6,79.0 243.2,79.0 243.3,78.8 244.3,78.8 246.0,78.8 247.9,78.8 248.8,78.8 249.7,78.8 251.4,78.8 251.6,78.7 251.7,78.7 251.8,79.8 251.8,79.8 251.9,79.8 252.7,81.6 253.5,81.6 253.7,84.7 254.3,84.6 254.3,84.6 254.4,84.6 254.7,84.6 254.7,84.5 255.1,84.6 255.1,84.6 255.3,84.6 255.6,84.6 255.7,84.5 256.5,84.5 256.5,84.6 257.1,84.2 257.8,84.2 257.9,84.2 258.0,84.3 259.0,84.3 259.0,84.2 259.3,84.7 260.2,78.2 260.5,78.8 260.5,79.3 262.6,79.0 262.7,79.0 265.6,80.8 266.3,80.8 270.0,80.8 273.6,80.7 273.6,80.6 273.7,80.5 276.4,80.4 277.4,81.2 281.0,80.5 281.2,84.9 281.8,84.8 281.9,84.7 284.6,83.8 284.7,83.8 288.4,83.8 288.7,96.0 289.9,96.1 289.9,96.1 289.9,96.1 290.1,95.6 290.1,95.4 290.2,95.1 290.2,95.1 290.2,94.9 291.1,110.9 292.1,110.9 295.0,109.7 295.7,109.7 295.7,109.7 295.8,109.8 298.1,133.9 298.3,133.9 298.4,133.9 299.4,133.6 303.1,132.5 306.1,131.1 306.8,134.5 308.0,142.9 308.0,144.4 310.5,144.9 314.1,145.1 315.9,145.2 316.3,148.3 316.4,148.3 317.6,148.3 317.7,148.0 317.7,148.0 317.8,148.4 319.3,150.6 319.6,150.5 321.5,152.1 325.0,150.0 325.2,150.0 326.9,149.1 326.9,155.5 326.9,141.1 327.0,141.3 327.0,141.3 327.0,141.3 327.0,141.1 327.0,141.7 327.0,141.8 327.0,142.5 327.0,141.8 327.3,141.8 327.7,141.8 328.6,140.3 328.8,139.4 328.8,139.5 330.1,139.5 331.5,139.4 331.5,139.2 332.5,139.2 334.2,139.1 336.2,139.1 339.9,139.3 343.6,139.3 346.3,140.4 346.9,141.0 347.2,141.0 350.9,143.1 353.2,143.1 353.2,142.9 353.5,142.9 353.5,142.9 353.5,142.8 353.5,142.8 353.5,142.8 353.5,142.8 354.6,147.1 357.5,150.8 358.3,150.8 359.0,150.7 359.0,151.8 359.0,165.9 359.0,163.8 359.1,163.2 361.9,161.7 364.5,160.7 365.6,165.4 369.3,165.4 370.1,165.0 370.2,164.4 373.0,164.4 375.5,164.4 375.5,164.2 376.7,164.2 380.3,164.3 381.1,164.2 381.4,167.0 383.7,170.9 383.8,170.9 384.0,170.9 386.9,141.2 387.7,141.2 389.4,141.2 390.0,145.6 391.4,145.6 391.7,156.1 391.7,155.8 392.1,155.6 395.0,155.8 397.4,156.2 397.6,156.1 397.6,156.0 398.7,156.0 400.7,156.3 402.2,156.9 402.4,156.9 405.2,161.1 405.8,161.1 405.8,161.0 405.9,160.2 406.1,160.8 408.0,161.1 408.0,162.5 408.1,162.5 408.6,163.2 409.8,162.8 413.0,163.9 413.4,163.9 413.5,164.0 414.2,163.9 415.0,164.0 415.0,164.0 415.0,163.6 415.2,164.2 415.3,163.5 415.4,164.0 415.4,164.0 415.5,164.6 416.3,166.7 416.5,167.5 416.9,167.4 416.9,167.4 417.1,170.6 418.3,170.9 418.8,170.9 419.7,170.9 420.8,170.9 422.4,170.9 424.5,170.9 425.2,171.0 428.0,171.0 428.0,170.3 428.1,170.3 429.9,171.0 430.5,170.9 430.9,170.8 431.6,171.8 431.8,171.8 431.9,171.8 432.9,165.6 433.7,165.7 433.8,170.2 434.2,170.3 434.5,170.3 434.5,170.8 434.5,170.9 435.5,170.9 436.2,170.9 436.7,171.8 436.7,171.9 437.5,176.5 439.0,176.3 439.2,176.3 439.7,179.2 440.9,179.3 442.8,179.3 446.5,179.3 450.2,179.3 450.8,179.2 453.9,179.2 457.6,179.2 458.3,179.2 461.2,179.3 462.1,179.3 464.9,179.3 468.2,179.7 468.6,179.7 469.3,178.9 472.3,178.8 475.9,178.8 477.6,178.8 479.6,178.8 483.1,178.6 483.3,178.4 487.0,177.8 488.5,177.8 489.1,177.9 490.7,177.9 491.3,177.8 494.0,178.2 494.1,178.2 494.1,178.2 494.1,178.2 494.3,177.9 497.9,179.8 497.9,179.8 498.0,179.8 499.7,179.7 500.0,179.1 500.0,189.8 501.7,189.8 503.3,191.6 503.4,192.2 503.4,192.2 505.4,192.2 506.3,193.5 506.3,202.4 509.0,202.4 512.7,202.4 516.4,202.4 519.5,202.5 519.5,202.6 519.5,203.0 519.6,202.9 519.6,202.9 519.7,198.4 519.8,198.6 520.1,197.7 520.1,197.7 523.7,197.7 526.6,198.4 526.6,199.1 527.4,199.1 531.1,199.1 534.8,199.1 538.5,199.1 542.1,199.1 545.8,199.1 549.5,199.1 553.2,199.1 556.8,199.1 560.5,199.1 564.2,199.1 567.9,199.1 571.6,199.1 575.2,199.1 578.9,199.1 582.6,199.1 586.3,199.1 589.9,199.1 590.0,199.1"/><circle class="f1" cx="600" cy="198.1" r="4"/><text x="610" y="202.1">Portfolio</text><text class="ink" x="610" y="215.1">$47,885</text><rect class="hit" x="64.0" y="14" width="1.4" height="198"><title>2026-12-12 22:58
+Portfolio: $50,000</title></rect><rect class="hit" x="65.4" y="14" width="3.7" height="198"><title>2026-12-12 23:44
+Portfolio: $50,000</title></rect><rect class="hit" x="69.1" y="14" width="5.5" height="198"><title>2026-12-13 01:00
+Portfolio: $50,000</title></rect><rect class="hit" x="74.6" y="14" width="4.7" height="198"><title>2026-12-13 02:45
+Portfolio: $50,001</title></rect><rect class="hit" x="79.3" y="14" width="2.8" height="198"><title>2026-12-13 03:33
+Portfolio: $50,004</title></rect><rect class="hit" x="82.1" y="14" width="4.4" height="198"><title>2026-12-13 04:15
+Portfolio: $50,005</title></rect><rect class="hit" x="86.5" y="14" width="5.1" height="198"><title>2026-12-13 05:55
+Portfolio: $50,004</title></rect><rect class="hit" x="91.5" y="14" width="3.8" height="198"><title>2026-12-13 07:00
+Portfolio: $50,004</title></rect><rect class="hit" x="95.3" y="14" width="3.2" height="198"><title>2026-12-13 08:00
+Portfolio: $50,003</title></rect><rect class="hit" x="98.5" y="14" width="1.4" height="198"><title>2026-12-13 08:44
+Portfolio: $50,004</title></rect><rect class="hit" x="99.9" y="14" width="1.0" height="198"><title>2026-12-13 08:44
+Portfolio: $50,005</title></rect><rect class="hit" x="99.9" y="14" width="1.0" height="198"><title>2026-12-13 08:44
+Portfolio: $50,008</title></rect><rect class="hit" x="99.9" y="14" width="1.0" height="198"><title>2026-12-13 08:45
+Portfolio: $50,010</title></rect><rect class="hit" x="99.9" y="14" width="1.0" height="198"><title>2026-12-13 08:45
+Portfolio: $50,010</title></rect><rect class="hit" x="100.4" y="14" width="2.3" height="198"><title>2026-12-13 09:00
+Portfolio: $50,010</title></rect><rect class="hit" x="102.7" y="14" width="3.7" height="198"><title>2026-12-13 10:00
+Portfolio: $50,015</title></rect><rect class="hit" x="106.4" y="14" width="3.7" height="198"><title>2026-12-13 11:00
+Portfolio: $50,016</title></rect><rect class="hit" x="110.0" y="14" width="4.1" height="198"><title>2026-12-13 12:00
+Portfolio: $50,021</title></rect><rect class="hit" x="114.1" y="14" width="3.7" height="198"><title>2026-12-13 13:13
+Portfolio: $50,022</title></rect><rect class="hit" x="117.8" y="14" width="3.2" height="198"><title>2026-12-13 14:00
+Portfolio: $50,023</title></rect><rect class="hit" x="121.1" y="14" width="3.7" height="198"><title>2026-12-13 15:00
+Portfolio: $49,923</title></rect><rect class="hit" x="124.8" y="14" width="2.4" height="198"><title>2026-12-13 16:00
+Portfolio: $49,927</title></rect><rect class="hit" x="127.1" y="14" width="1.0" height="198"><title>2026-12-13 16:17
+Portfolio: $49,924</title></rect><rect class="hit" x="127.8" y="14" width="1.0" height="198"><title>2026-12-13 16:20
+Portfolio: $49,937</title></rect><rect class="hit" x="128.3" y="14" width="2.2" height="198"><title>2026-12-13 16:33
+Portfolio: $49,938</title></rect><rect class="hit" x="130.5" y="14" width="2.2" height="198"><title>2026-12-13 17:32
+Portfolio: $49,947</title></rect><rect class="hit" x="132.6" y="14" width="1.0" height="198"><title>2026-12-13 17:44
+Portfolio: $49,948</title></rect><rect class="hit" x="133.0" y="14" width="1.0" height="198"><title>2026-12-13 17:45
+Portfolio: $49,956</title></rect><rect class="hit" x="133.9" y="14" width="1.4" height="198"><title>2026-12-13 18:14
+Portfolio: $49,959</title></rect><rect class="hit" x="135.3" y="14" width="1.0" height="198"><title>2026-12-13 18:29
+Portfolio: $49,968</title></rect><rect class="hit" x="135.9" y="14" width="1.0" height="198"><title>2026-12-13 18:35
+Portfolio: $49,971</title></rect><rect class="hit" x="136.5" y="14" width="1.0" height="198"><title>2026-12-13 18:47
+Portfolio: $49,966</title></rect><rect class="hit" x="137.2" y="14" width="1.0" height="198"><title>2026-12-13 19:00
+Portfolio: $50,064</title></rect><rect class="hit" x="138.1" y="14" width="1.6" height="198"><title>2026-12-13 19:14
+Portfolio: $50,064</title></rect><rect class="hit" x="139.6" y="14" width="1.4" height="198"><title>2026-12-13 19:50
+Portfolio: $50,150</title></rect><rect class="hit" x="141.0" y="14" width="1.7" height="198"><title>2026-12-13 20:00
+Portfolio: $50,167</title></rect><rect class="hit" x="142.7" y="14" width="2.3" height="198"><title>2026-12-13 20:47
+Portfolio: $50,238</title></rect><rect class="hit" x="145.1" y="14" width="1.0" height="198"><title>2026-12-13 21:15
+Portfolio: $50,248</title></rect><rect class="hit" x="146.0" y="14" width="1.5" height="198"><title>2026-12-13 21:17
+Portfolio: $50,215</title></rect><rect class="hit" x="147.5" y="14" width="1.7" height="198"><title>2026-12-13 22:04
+Portfolio: $50,193</title></rect><rect class="hit" x="149.2" y="14" width="1.0" height="198"><title>2026-12-13 22:13
+Portfolio: $50,193</title></rect><rect class="hit" x="149.6" y="14" width="1.0" height="198"><title>2026-12-13 22:16
+Portfolio: $50,192</title></rect><rect class="hit" x="149.7" y="14" width="1.0" height="198"><title>2026-12-13 22:16
+Portfolio: $50,177</title></rect><rect class="hit" x="149.7" y="14" width="1.0" height="198"><title>2026-12-13 22:17
+Portfolio: $50,164</title></rect><rect class="hit" x="150.5" y="14" width="1.0" height="198"><title>2026-12-13 22:40
+Portfolio: $49,953</title></rect><rect class="hit" x="151.5" y="14" width="1.0" height="198"><title>2026-12-13 22:50
+Portfolio: $49,951</title></rect><rect class="hit" x="152.2" y="14" width="1.0" height="198"><title>2026-12-13 23:03
+Portfolio: $50,052</title></rect><rect class="hit" x="153.0" y="14" width="1.0" height="198"><title>2026-12-13 23:17
+Portfolio: $49,748</title></rect><rect class="hit" x="153.7" y="14" width="1.0" height="198"><title>2026-12-13 23:25
+Portfolio: $49,747</title></rect><rect class="hit" x="154.5" y="14" width="2.4" height="198"><title>2026-12-13 23:45
+Portfolio: $49,806</title></rect><rect class="hit" x="156.9" y="14" width="2.4" height="198"><title>2026-12-14 00:42
+Portfolio: $49,806</title></rect><rect class="hit" x="159.3" y="14" width="2.3" height="198"><title>2026-12-14 01:03
+Portfolio: $49,809</title></rect><rect class="hit" x="161.6" y="14" width="3.6" height="198"><title>2026-12-14 01:58
+Portfolio: $49,810</title></rect><rect class="hit" x="165.1" y="14" width="3.7" height="198"><title>2026-12-14 03:00
+Portfolio: $49,809</title></rect><rect class="hit" x="168.9" y="14" width="3.3" height="198"><title>2026-12-14 04:00
+Portfolio: $49,810</title></rect><rect class="hit" x="172.2" y="14" width="3.7" height="198"><title>2026-12-14 04:48
+Portfolio: $49,815</title></rect><rect class="hit" x="175.9" y="14" width="4.1" height="198"><title>2026-12-14 06:00
+Portfolio: $49,815</title></rect><rect class="hit" x="180.0" y="14" width="3.7" height="198"><title>2026-12-14 07:02
+Portfolio: $49,799</title></rect><rect class="hit" x="183.7" y="14" width="3.1" height="198"><title>2026-12-14 07:59
+Portfolio: $49,807</title></rect><rect class="hit" x="186.8" y="14" width="3.7" height="198"><title>2026-12-14 08:44
+Portfolio: $49,807</title></rect><rect class="hit" x="190.5" y="14" width="4.2" height="198"><title>2026-12-14 10:00
+Portfolio: $49,816</title></rect><rect class="hit" x="194.6" y="14" width="2.3" height="198"><title>2026-12-14 11:00
+Portfolio: $49,816</title></rect><rect class="hit" x="196.9" y="14" width="1.8" height="198"><title>2026-12-14 11:15
+Portfolio: $49,798</title></rect><rect class="hit" x="198.8" y="14" width="3.2" height="198"><title>2026-12-14 12:00
+Portfolio: $49,797</title></rect><rect class="hit" x="202.0" y="14" width="3.7" height="198"><title>2026-12-14 13:00
+Portfolio: $49,798</title></rect><rect class="hit" x="205.6" y="14" width="2.9" height="198"><title>2026-12-14 13:59
+Portfolio: $49,816</title></rect><rect class="hit" x="208.5" y="14" width="1.4" height="198"><title>2026-12-14 14:34
+Portfolio: $49,817</title></rect><rect class="hit" x="210.0" y="14" width="1.6" height="198"><title>2026-12-14 14:45
+Portfolio: $49,813</title></rect><rect class="hit" x="211.6" y="14" width="1.3" height="198"><title>2026-12-14 15:27
+Portfolio: $49,838</title></rect><rect class="hit" x="212.9" y="14" width="2.8" height="198"><title>2026-12-14 15:29
+Portfolio: $49,840</title></rect><rect class="hit" x="215.7" y="14" width="2.7" height="198"><title>2026-12-14 16:57
+Portfolio: $49,718</title></rect><rect class="hit" x="218.4" y="14" width="1.0" height="198"><title>2026-12-14 16:58
+Portfolio: $49,722</title></rect><rect class="hit" x="219.0" y="14" width="1.2" height="198"><title>2026-12-14 17:16
+Portfolio: $49,730</title></rect><rect class="hit" x="220.2" y="14" width="2.2" height="198"><title>2026-12-14 17:37
+Portfolio: $49,729</title></rect><rect class="hit" x="222.4" y="14" width="2.5" height="198"><title>2026-12-14 18:29
+Portfolio: $49,693</title></rect><rect class="hit" x="225.0" y="14" width="1.8" height="198"><title>2026-12-14 19:00
+Portfolio: $49,465</title></rect><rect class="hit" x="226.8" y="14" width="1.1" height="198"><title>2026-12-14 19:29
+Portfolio: $49,452</title></rect><rect class="hit" x="227.9" y="14" width="1.0" height="198"><title>2026-12-14 19:34
+Portfolio: $49,408</title></rect><rect class="hit" x="228.0" y="14" width="1.0" height="198"><title>2026-12-14 19:35
+Portfolio: $49,405</title></rect><rect class="hit" x="228.8" y="14" width="1.6" height="198"><title>2026-12-14 19:59
+Portfolio: $49,412</title></rect><rect class="hit" x="230.4" y="14" width="1.6" height="198"><title>2026-12-14 20:28
+Portfolio: $49,412</title></rect><rect class="hit" x="232.1" y="14" width="1.3" height="198"><title>2026-12-14 20:52
+Portfolio: $49,343</title></rect><rect class="hit" x="233.3" y="14" width="2.1" height="198"><title>2026-12-14 21:09
+Portfolio: $49,339</title></rect><rect class="hit" x="235.4" y="14" width="1.9" height="198"><title>2026-12-14 22:00
+Portfolio: $49,348</title></rect><rect class="hit" x="237.3" y="14" width="1.0" height="198"><title>2026-12-14 22:13
+Portfolio: $49,359</title></rect><rect class="hit" x="237.8" y="14" width="1.0" height="198"><title>2026-12-14 22:15
+Portfolio: $49,463</title></rect><rect class="hit" x="237.8" y="14" width="1.0" height="198"><title>2026-12-14 22:15
+Portfolio: $49,460</title></rect><rect class="hit" x="238.0" y="14" width="1.0" height="198"><title>2026-12-14 22:19
+Portfolio: $49,438</title></rect><rect class="hit" x="238.1" y="14" width="1.0" height="198"><title>2026-12-14 22:20
+Portfolio: $49,504</title></rect><rect class="hit" x="239.1" y="14" width="1.1" height="198"><title>2026-12-14 22:49
+Portfolio: $49,501</title></rect><rect class="hit" x="240.2" y="14" width="1.0" height="198"><title>2026-12-14 22:58
+Portfolio: $49,497</title></rect><rect class="hit" x="240.5" y="14" width="1.4" height="198"><title>2026-12-14 23:00
+Portfolio: $49,497</title></rect><rect class="hit" x="242.0" y="14" width="2.7" height="198"><title>2026-12-14 23:44
+Portfolio: $49,499</title></rect><rect class="hit" x="244.7" y="14" width="2.7" height="198"><title>2026-12-15 00:28
+Portfolio: $49,499</title></rect><rect class="hit" x="247.4" y="14" width="2.7" height="198"><title>2026-12-15 01:14
+Portfolio: $49,500</title></rect><rect class="hit" x="250.1" y="14" width="1.4" height="198"><title>2026-12-15 01:56
+Portfolio: $49,500</title></rect><rect class="hit" x="251.6" y="14" width="1.0" height="198"><title>2026-12-15 02:01
+Portfolio: $49,500</title></rect><rect class="hit" x="251.8" y="14" width="1.0" height="198"><title>2026-12-15 02:03
+Portfolio: $49,485</title></rect><rect class="hit" x="252.3" y="14" width="1.0" height="198"><title>2026-12-15 02:18
+Portfolio: $49,462</title></rect><rect class="hit" x="253.2" y="14" width="1.0" height="198"><title>2026-12-15 02:34
+Portfolio: $49,420</title></rect><rect class="hit" x="254.0" y="14" width="1.0" height="198"><title>2026-12-15 02:43
+Portfolio: $49,422</title></rect><rect class="hit" x="254.5" y="14" width="1.0" height="198"><title>2026-12-15 02:50
+Portfolio: $49,421</title></rect><rect class="hit" x="254.9" y="14" width="1.0" height="198"><title>2026-12-15 02:56
+Portfolio: $49,422</title></rect><rect class="hit" x="255.2" y="14" width="1.0" height="198"><title>2026-12-15 03:00
+Portfolio: $49,422</title></rect><rect class="hit" x="255.5" y="14" width="1.0" height="198"><title>2026-12-15 03:06
+Portfolio: $49,422</title></rect><rect class="hit" x="256.1" y="14" width="1.1" height="198"><title>2026-12-15 03:19
+Portfolio: $49,422</title></rect><rect class="hit" x="257.2" y="14" width="1.0" height="198"><title>2026-12-15 03:41
+Portfolio: $49,426</title></rect><rect class="hit" x="257.9" y="14" width="1.0" height="198"><title>2026-12-15 03:43
+Portfolio: $49,425</title></rect><rect class="hit" x="258.5" y="14" width="1.1" height="198"><title>2026-12-15 04:00
+Portfolio: $49,426</title></rect><rect class="hit" x="259.6" y="14" width="1.0" height="198"><title>2026-12-15 04:19
+Portfolio: $49,507</title></rect><rect class="hit" x="260.4" y="14" width="1.2" height="198"><title>2026-12-15 04:25
+Portfolio: $49,492</title></rect><rect class="hit" x="261.6" y="14" width="2.9" height="198"><title>2026-12-15 05:00
+Portfolio: $49,497</title></rect><rect class="hit" x="264.5" y="14" width="5.5" height="198"><title>2026-12-15 06:00
+Portfolio: $49,472</title></rect><rect class="hit" x="269.9" y="14" width="3.7" height="198"><title>2026-12-15 07:57
+Portfolio: $49,473</title></rect><rect class="hit" x="273.6" y="14" width="1.9" height="198"><title>2026-12-15 08:00
+Portfolio: $49,477</title></rect><rect class="hit" x="275.5" y="14" width="3.8" height="198"><title>2026-12-15 09:00
+Portfolio: $49,466</title></rect><rect class="hit" x="279.3" y="14" width="2.3" height="198"><title>2026-12-15 10:02
+Portfolio: $49,417</title></rect><rect class="hit" x="281.5" y="14" width="1.8" height="198"><title>2026-12-15 10:13
+Portfolio: $49,420</title></rect><rect class="hit" x="283.3" y="14" width="3.4" height="198"><title>2026-12-15 11:00
+Portfolio: $49,431</title></rect><rect class="hit" x="286.7" y="14" width="2.6" height="198"><title>2026-12-15 12:04
+Portfolio: $49,268</title></rect><rect class="hit" x="289.3" y="14" width="1.0" height="198"><title>2026-12-15 12:24
+Portfolio: $49,268</title></rect><rect class="hit" x="290.0" y="14" width="1.0" height="198"><title>2026-12-15 12:28
+Portfolio: $49,273</title></rect><rect class="hit" x="290.1" y="14" width="1.0" height="198"><title>2026-12-15 12:28
+Portfolio: $49,280</title></rect><rect class="hit" x="290.2" y="14" width="1.0" height="198"><title>2026-12-15 12:29
+Portfolio: $49,283</title></rect><rect class="hit" x="291.1" y="14" width="2.8" height="198"><title>2026-12-15 13:00
+Portfolio: $49,068</title></rect><rect class="hit" x="293.9" y="14" width="1.8" height="198"><title>2026-12-15 13:59
+Portfolio: $49,084</title></rect><rect class="hit" x="295.7" y="14" width="1.3" height="198"><title>2026-12-15 14:00
+Portfolio: $49,083</title></rect><rect class="hit" x="297.0" y="14" width="1.8" height="198"><title>2026-12-15 14:41
+Portfolio: $48,759</title></rect><rect class="hit" x="298.9" y="14" width="3.9" height="198"><title>2026-12-15 15:00
+Portfolio: $48,763</title></rect><rect class="hit" x="302.8" y="14" width="4.3" height="198"><title>2026-12-15 16:48
+Portfolio: $48,797</title></rect><rect class="hit" x="307.0" y="14" width="2.2" height="198"><title>2026-12-15 17:19
+Portfolio: $48,638</title></rect><rect class="hit" x="309.2" y="14" width="3.9" height="198"><title>2026-12-15 18:00
+Portfolio: $48,612</title></rect><rect class="hit" x="313.2" y="14" width="3.0" height="198"><title>2026-12-15 19:28
+Portfolio: $48,608</title></rect><rect class="hit" x="316.2" y="14" width="1.0" height="198"><title>2026-12-15 19:37
+Portfolio: $48,566</title></rect><rect class="hit" x="317.1" y="14" width="1.0" height="198"><title>2026-12-15 19:58
+Portfolio: $48,571</title></rect><rect class="hit" x="317.8" y="14" width="1.0" height="198"><title>2026-12-15 20:00
+Portfolio: $48,565</title></rect><rect class="hit" x="318.7" y="14" width="3.6" height="198"><title>2026-12-15 20:29
+Portfolio: $48,537</title></rect><rect class="hit" x="322.3" y="14" width="3.7" height="198"><title>2026-12-15 21:57
+Portfolio: $48,544</title></rect><rect class="hit" x="326.0" y="14" width="1.0" height="198"><title>2026-12-15 22:28
+Portfolio: $48,556</title></rect><rect class="hit" x="326.9" y="14" width="1.0" height="198"><title>2026-12-15 22:28
+Portfolio: $48,663</title></rect><rect class="hit" x="326.9" y="14" width="1.0" height="198"><title>2026-12-15 22:29
+Portfolio: $48,661</title></rect><rect class="hit" x="327.0" y="14" width="1.0" height="198"><title>2026-12-15 22:29
+Portfolio: $48,663</title></rect><rect class="hit" x="327.0" y="14" width="1.0" height="198"><title>2026-12-15 22:29
+Portfolio: $48,653</title></rect><rect class="hit" x="327.0" y="14" width="1.0" height="198"><title>2026-12-15 22:29
+Portfolio: $48,654</title></rect><rect class="hit" x="327.3" y="14" width="1.0" height="198"><title>2026-12-15 22:40
+Portfolio: $48,654</title></rect><rect class="hit" x="328.2" y="14" width="1.2" height="198"><title>2026-12-15 22:58
+Portfolio: $48,686</title></rect><rect class="hit" x="329.4" y="14" width="1.4" height="198"><title>2026-12-15 23:20
+Portfolio: $48,685</title></rect><rect class="hit" x="330.8" y="14" width="2.0" height="198"><title>2026-12-15 23:43
+Portfolio: $48,688</title></rect><rect class="hit" x="332.8" y="14" width="4.2" height="198"><title>2026-12-16 00:26
+Portfolio: $48,689</title></rect><rect class="hit" x="337.0" y="14" width="6.1" height="198"><title>2026-12-16 02:00
+Portfolio: $48,687</title></rect><rect class="hit" x="343.1" y="14" width="3.7" height="198"><title>2026-12-16 03:44
+Portfolio: $48,673</title></rect><rect class="hit" x="346.8" y="14" width="3.4" height="198"><title>2026-12-16 04:00
+Portfolio: $48,664</title></rect><rect class="hit" x="350.2" y="14" width="3.1" height="198"><title>2026-12-16 05:36
+Portfolio: $48,636</title></rect><rect class="hit" x="353.3" y="14" width="1.0" height="198"><title>2026-12-16 05:41
+Portfolio: $48,639</title></rect><rect class="hit" x="353.5" y="14" width="1.0" height="198"><title>2026-12-16 05:42
+Portfolio: $48,640</title></rect><rect class="hit" x="353.5" y="14" width="1.0" height="198"><title>2026-12-16 05:42
+Portfolio: $48,640</title></rect><rect class="hit" x="354.0" y="14" width="2.4" height="198"><title>2026-12-16 06:00
+Portfolio: $48,583</title></rect><rect class="hit" x="356.4" y="14" width="2.2" height="198"><title>2026-12-16 07:00
+Portfolio: $48,533</title></rect><rect class="hit" x="358.6" y="14" width="1.0" height="198"><title>2026-12-16 07:12
+Portfolio: $48,519</title></rect><rect class="hit" x="359.0" y="14" width="1.5" height="198"><title>2026-12-16 07:12
+Portfolio: $48,359</title></rect><rect class="hit" x="360.5" y="14" width="3.3" height="198"><title>2026-12-16 08:00
+Portfolio: $48,387</title></rect><rect class="hit" x="363.8" y="14" width="4.1" height="198"><title>2026-12-16 09:00
+Portfolio: $48,337</title></rect><rect class="hit" x="367.8" y="14" width="3.7" height="198"><title>2026-12-16 10:12
+Portfolio: $48,343</title></rect><rect class="hit" x="371.5" y="14" width="2.7" height="198"><title>2026-12-16 11:00
+Portfolio: $48,350</title></rect><rect class="hit" x="374.3" y="14" width="3.7" height="198"><title>2026-12-16 11:41
+Portfolio: $48,352</title></rect><rect class="hit" x="377.9" y="14" width="2.9" height="198"><title>2026-12-16 13:00
+Portfolio: $48,352</title></rect><rect class="hit" x="380.9" y="14" width="1.8" height="198"><title>2026-12-16 13:17
+Portfolio: $48,315</title></rect><rect class="hit" x="382.6" y="14" width="2.7" height="198"><title>2026-12-16 13:57
+Portfolio: $48,264</title></rect><rect class="hit" x="385.4" y="14" width="2.8" height="198"><title>2026-12-16 14:46
+Portfolio: $48,661</title></rect><rect class="hit" x="388.1" y="14" width="2.2" height="198"><title>2026-12-16 15:27
+Portfolio: $48,662</title></rect><rect class="hit" x="390.4" y="14" width="1.1" height="198"><title>2026-12-16 16:00
+Portfolio: $48,603</title></rect><rect class="hit" x="391.5" y="14" width="1.8" height="198"><title>2026-12-16 16:04
+Portfolio: $48,466</title></rect><rect class="hit" x="393.3" y="14" width="3.0" height="198"><title>2026-12-16 17:00
+Portfolio: $48,465</title></rect><rect class="hit" x="396.3" y="14" width="1.8" height="198"><title>2026-12-16 17:41
+Portfolio: $48,462</title></rect><rect class="hit" x="398.2" y="14" width="2.3" height="198"><title>2026-12-16 18:00
+Portfolio: $48,462</title></rect><rect class="hit" x="400.5" y="14" width="3.2" height="198"><title>2026-12-16 18:56
+Portfolio: $48,452</title></rect><rect class="hit" x="403.7" y="14" width="1.8" height="198"><title>2026-12-16 19:45
+Portfolio: $48,394</title></rect><rect class="hit" x="405.5" y="14" width="1.0" height="198"><title>2026-12-16 19:56
+Portfolio: $48,396</title></rect><rect class="hit" x="406.0" y="14" width="1.1" height="198"><title>2026-12-16 20:00
+Portfolio: $48,398</title></rect><rect class="hit" x="407.1" y="14" width="1.3" height="198"><title>2026-12-16 20:32
+Portfolio: $48,376</title></rect><rect class="hit" x="408.3" y="14" width="2.5" height="198"><title>2026-12-16 20:40
+Portfolio: $48,366</title></rect><rect class="hit" x="410.8" y="14" width="2.4" height="198"><title>2026-12-16 21:53
+Portfolio: $48,357</title></rect><rect class="hit" x="413.2" y="14" width="1.0" height="198"><title>2026-12-16 22:00
+Portfolio: $48,356</title></rect><rect class="hit" x="414.2" y="14" width="1.0" height="198"><title>2026-12-16 22:25
+Portfolio: $48,356</title></rect><rect class="hit" x="415.0" y="14" width="1.0" height="198"><title>2026-12-16 22:26
+Portfolio: $48,361</title></rect><rect class="hit" x="415.2" y="14" width="1.0" height="198"><title>2026-12-16 22:30
+Portfolio: $48,362</title></rect><rect class="hit" x="415.4" y="14" width="1.0" height="198"><title>2026-12-16 22:32
+Portfolio: $48,356</title></rect><rect class="hit" x="415.9" y="14" width="1.0" height="198"><title>2026-12-16 22:46
+Portfolio: $48,320</title></rect><rect class="hit" x="416.6" y="14" width="1.0" height="198"><title>2026-12-16 22:56
+Portfolio: $48,309</title></rect><rect class="hit" x="417.0" y="14" width="1.0" height="198"><title>2026-12-16 23:00
+Portfolio: $48,267</title></rect><rect class="hit" x="417.9" y="14" width="1.8" height="198"><title>2026-12-16 23:27
+Portfolio: $48,263</title></rect><rect class="hit" x="419.8" y="14" width="2.8" height="198"><title>2026-12-17 00:00
+Portfolio: $48,263</title></rect><rect class="hit" x="422.6" y="14" width="3.6" height="198"><title>2026-12-17 01:00
+Portfolio: $48,262</title></rect><rect class="hit" x="426.2" y="14" width="1.8" height="198"><title>2026-12-17 01:56
+Portfolio: $48,262</title></rect><rect class="hit" x="428.0" y="14" width="1.3" height="198"><title>2026-12-17 02:00
+Portfolio: $48,271</title></rect><rect class="hit" x="429.3" y="14" width="1.7" height="198"><title>2026-12-17 02:38
+Portfolio: $48,263</title></rect><rect class="hit" x="431.0" y="14" width="1.0" height="198"><title>2026-12-17 02:56
+Portfolio: $48,251</title></rect><rect class="hit" x="431.7" y="14" width="1.1" height="198"><title>2026-12-17 03:01
+Portfolio: $48,251</title></rect><rect class="hit" x="432.8" y="14" width="1.1" height="198"><title>2026-12-17 03:31
+Portfolio: $48,333</title></rect><rect class="hit" x="434.0" y="14" width="1.0" height="198"><title>2026-12-17 03:38
+Portfolio: $48,272</title></rect><rect class="hit" x="434.3" y="14" width="1.0" height="198"><title>2026-12-17 03:43
+Portfolio: $48,264</title></rect><rect class="hit" x="435.0" y="14" width="1.1" height="198"><title>2026-12-17 04:00
+Portfolio: $48,264</title></rect><rect class="hit" x="436.1" y="14" width="1.0" height="198"><title>2026-12-17 04:19
+Portfolio: $48,251</title></rect><rect class="hit" x="437.1" y="14" width="1.3" height="198"><title>2026-12-17 04:33
+Portfolio: $48,188</title></rect><rect class="hit" x="438.3" y="14" width="1.7" height="198"><title>2026-12-17 05:00
+Portfolio: $48,191</title></rect><rect class="hit" x="440.0" y="14" width="3.7" height="198"><title>2026-12-17 05:28
+Portfolio: $48,151</title></rect><rect class="hit" x="443.7" y="14" width="5.0" height="198"><title>2026-12-17 07:00
+Portfolio: $48,150</title></rect><rect class="hit" x="448.7" y="14" width="5.5" height="198"><title>2026-12-17 08:10
+Portfolio: $48,151</title></rect><rect class="hit" x="454.2" y="14" width="5.2" height="198"><title>2026-12-17 10:00
+Portfolio: $48,151</title></rect><rect class="hit" x="459.4" y="14" width="3.7" height="198"><title>2026-12-17 11:00
+Portfolio: $48,151</title></rect><rect class="hit" x="463.1" y="14" width="3.7" height="198"><title>2026-12-17 12:00
+Portfolio: $48,151</title></rect><rect class="hit" x="466.7" y="14" width="3.7" height="198"><title>2026-12-17 13:00
+Portfolio: $48,145</title></rect><rect class="hit" x="470.4" y="14" width="4.5" height="198"><title>2026-12-17 14:00
+Portfolio: $48,158</title></rect><rect class="hit" x="474.9" y="14" width="5.4" height="198"><title>2026-12-17 15:27
+Portfolio: $48,157</title></rect><rect class="hit" x="480.4" y="14" width="4.7" height="198"><title>2026-12-17 16:56
+Portfolio: $48,160</title></rect><rect class="hit" x="485.0" y="14" width="3.0" height="198"><title>2026-12-17 18:00
+Portfolio: $48,170</title></rect><rect class="hit" x="488.0" y="14" width="2.1" height="198"><title>2026-12-17 18:34
+Portfolio: $48,169</title></rect><rect class="hit" x="490.2" y="14" width="2.5" height="198"><title>2026-12-17 19:10
+Portfolio: $48,171</title></rect><rect class="hit" x="492.7" y="14" width="1.4" height="198"><title>2026-12-17 19:55
+Portfolio: $48,165</title></rect><rect class="hit" x="494.1" y="14" width="1.9" height="198"><title>2026-12-17 19:56
+Portfolio: $48,165</title></rect><rect class="hit" x="496.0" y="14" width="1.9" height="198"><title>2026-12-17 20:58
+Portfolio: $48,144</title></rect><rect class="hit" x="498.0" y="14" width="1.0" height="198"><title>2026-12-17 21:00
+Portfolio: $48,144</title></rect><rect class="hit" x="499.0" y="14" width="1.8" height="198"><title>2026-12-17 21:32
+Portfolio: $48,153</title></rect><rect class="hit" x="500.9" y="14" width="1.7" height="198"><title>2026-12-17 22:00
+Portfolio: $48,010</title></rect><rect class="hit" x="502.5" y="14" width="1.8" height="198"><title>2026-12-17 22:27
+Portfolio: $47,977</title></rect><rect class="hit" x="504.4" y="14" width="1.5" height="198"><title>2026-12-17 23:00
+Portfolio: $47,977</title></rect><rect class="hit" x="505.9" y="14" width="3.7" height="198"><title>2026-12-17 23:16
+Portfolio: $47,840</title></rect><rect class="hit" x="509.5" y="14" width="6.6" height="198"><title>2026-12-18 01:00
+Portfolio: $47,840</title></rect><rect class="hit" x="516.1" y="14" width="3.4" height="198"><title>2026-12-18 02:50
+Portfolio: $47,839</title></rect><rect class="hit" x="519.5" y="14" width="1.0" height="198"><title>2026-12-18 02:51
+Portfolio: $47,832</title></rect><rect class="hit" x="519.6" y="14" width="1.0" height="198"><title>2026-12-18 02:52
+Portfolio: $47,834</title></rect><rect class="hit" x="519.7" y="14" width="1.0" height="198"><title>2026-12-18 02:54
+Portfolio: $47,891</title></rect><rect class="hit" x="519.9" y="14" width="3.4" height="198"><title>2026-12-18 03:00
+Portfolio: $47,904</title></rect><rect class="hit" x="523.4" y="14" width="3.7" height="198"><title>2026-12-18 04:47
+Portfolio: $47,895</title></rect><rect class="hit" x="527.0" y="14" width="4.1" height="198"><title>2026-12-18 05:00
+Portfolio: $47,885</title></rect><rect class="hit" x="531.1" y="14" width="7.4" height="198"><title>2026-12-18 07:00
+Portfolio: $47,885</title></rect><rect class="hit" x="538.5" y="14" width="7.4" height="198"><title>2026-12-18 09:00
+Portfolio: $47,885</title></rect><rect class="hit" x="545.8" y="14" width="7.4" height="198"><title>2026-12-18 11:00
+Portfolio: $47,885</title></rect><rect class="hit" x="553.2" y="14" width="7.4" height="198"><title>2026-12-18 13:00
+Portfolio: $47,885</title></rect><rect class="hit" x="560.5" y="14" width="7.4" height="198"><title>2026-12-18 15:00
+Portfolio: $47,885</title></rect><rect class="hit" x="567.9" y="14" width="7.4" height="198"><title>2026-12-18 17:00
+Portfolio: $47,885</title></rect><rect class="hit" x="575.2" y="14" width="7.4" height="198"><title>2026-12-18 19:00
+Portfolio: $47,885</title></rect><rect class="hit" x="582.6" y="14" width="5.5" height="198"><title>2026-12-18 21:00
+Portfolio: $47,885</title></rect><rect class="hit" x="588.1" y="14" width="1.9" height="198"><title>2026-12-18 22:00
+Portfolio: $47,885</title></rect></svg></div><figcaption>Data: <a href="dune_equity.csv">dune_equity.csv</a></figcaption></figure><figure data-csv="dune_inventory.csv"><h3>Inventory over time</h3><div class="scroll"><svg viewBox="0 0 720 240" role="img" aria-label="Inventory over time"><line class="grid" x1="64" x2="590" y1="212.0" y2="212.0"/><text x="56" y="216.0" text-anchor="end">$0</text><line class="grid" x1="64" x2="590" y1="136.5" y2="136.5"/><text x="56" y="140.5" text-anchor="end">$1,000</text><line class="grid" x1="64" x2="590" y1="61.0" y2="61.0"/><text x="56" y="65.0" text-anchor="end">$2,000</text><text x="64.0" y="232" text-anchor="start">12 Dec 22:58</text><text x="239.3" y="232" text-anchor="middle">14 Dec 22:39</text><text x="414.7" y="232" text-anchor="middle">16 Dec 22:20</text><text x="590.0" y="232" text-anchor="end">18 Dec 22:00</text><polyline class="s1" points="64.0,212.0 64.1,212.0 66.8,209.5 67.8,209.5 71.4,209.5 75.1,209.5 77.9,208.7 78.8,208.7 80.8,211.1 82.5,211.1 83.4,209.9 86.1,209.9 89.6,209.9 89.8,209.9 93.5,209.9 96.7,209.9 97.2,209.9 99.9,208.7 99.9,207.1 99.9,206.8 99.9,206.3 99.9,201.3 99.9,201.0 99.9,200.6 99.9,199.0 99.9,198.9 99.9,198.4 100.0,198.0 100.8,198.0 101.3,198.9 104.5,198.9 105.5,196.3 108.2,196.3 111.0,184.7 111.9,184.7 115.6,184.7 116.4,184.1 116.5,183.9 119.2,183.9 121.9,190.7 122.9,190.7 124.8,182.2 126.6,182.2 127.4,178.5 127.6,178.5 127.7,179.7 127.9,179.7 128.5,179.7 128.7,179.7 130.3,179.7 132.3,179.7 133.0,177.0 133.0,175.7 133.0,167.5 133.0,148.1 133.9,148.1 134.9,148.7 135.7,144.7 135.7,113.7 135.8,101.8 136.1,101.8 136.1,101.8 136.9,101.8 136.9,117.1 137.6,117.1 138.5,117.0 138.5,116.8 139.6,116.8 140.7,116.8 141.3,79.2 141.3,79.2 144.0,78.6 144.2,109.6 145.0,109.6 146.0,109.6 146.0,109.6 146.1,109.6 148.7,109.6 148.9,111.7 149.0,111.7 149.5,105.4 149.6,105.4 149.6,105.4 149.6,108.0 149.7,108.0 149.7,108.0 149.7,109.3 150.7,109.3 151.2,109.3 151.7,109.3 151.7,109.3 152.3,109.3 152.6,121.2 153.4,158.8 153.4,158.8 153.9,158.8 153.9,159.1 154.0,159.1 155.1,121.3 156.0,121.3 158.6,148.9 159.7,148.9 159.9,157.4 159.9,157.6 163.2,157.5 163.4,157.5 167.0,157.5 168.8,157.3 170.7,157.3 173.7,157.3 173.7,157.3 174.4,157.3 178.1,157.3 181.8,157.3 181.9,157.9 185.3,134.8 185.4,132.6 185.4,132.6 188.2,132.5 189.1,132.5 192.8,132.5 196.4,130.7 196.5,130.7 196.5,130.7 197.4,130.7 197.4,130.7 200.1,130.7 201.9,128.3 203.8,128.3 207.4,98.6 207.4,96.3 207.5,96.3 209.6,96.3 210.2,96.3 210.3,96.3 211.2,96.3 212.9,119.4 213.0,118.7 213.0,118.6 214.8,118.6 218.4,103.8 218.4,102.6 218.4,95.6 218.5,95.6 219.6,97.9 220.7,97.9 220.8,97.9 222.2,97.9 224.0,88.1 224.5,88.1 225.9,88.1 226.8,88.1 227.7,88.1 227.7,88.1 228.0,88.1 228.0,89.2 228.1,89.2 229.6,89.2 229.6,89.2 229.6,89.2 231.3,89.2 231.6,89.3 232.8,89.3 233.2,89.3 233.8,119.0 233.8,121.3 236.9,121.3 237.4,132.3 237.7,131.8 237.8,131.1 237.8,145.9 237.8,145.9 237.8,145.9 238.1,145.9 238.1,145.9 238.1,152.3 238.2,152.3 238.2,152.3 240.0,152.5 240.0,153.2 240.5,152.6 240.5,152.2 240.6,152.2 243.2,150.4 243.3,134.8 244.3,134.8 246.0,134.7 247.9,134.7 248.8,133.7 249.7,133.7 251.4,133.7 251.6,133.7 251.7,133.7 251.8,133.7 251.8,133.7 251.9,133.7 252.7,133.7 253.5,133.7 253.7,133.7 254.3,134.0 254.3,134.0 254.4,134.0 254.7,134.0 254.7,134.7 255.1,134.7 255.1,136.5 255.3,136.5 255.6,136.5 255.7,136.5 256.5,136.5 256.5,136.5 257.1,127.1 257.8,127.1 257.9,127.8 258.0,127.8 259.0,127.8 259.0,128.3 259.3,128.3 260.2,143.9 260.5,143.9 260.5,144.9 262.6,111.9 262.7,111.9 265.6,114.3 266.3,114.3 270.0,114.3 273.6,114.3 273.6,106.8 273.7,106.8 276.4,105.4 277.4,105.4 281.0,105.4 281.2,105.4 281.8,104.0 281.9,101.7 284.6,63.9 284.7,63.9 288.4,63.9 288.7,63.9 289.9,63.9 289.9,71.4 289.9,71.5 290.1,58.5 290.1,52.1 290.2,45.5 290.2,45.4 290.2,38.9 291.1,72.0 292.1,72.0 295.0,81.8 295.7,80.9 295.7,80.1 295.8,80.1 298.1,80.1 298.3,80.1 298.4,80.2 299.4,80.2 303.1,80.2 306.1,80.2 306.8,80.2 308.0,106.2 308.0,106.2 310.5,106.2 314.1,106.2 315.9,106.2 316.3,106.2 316.4,106.3 317.6,106.1 317.7,97.1 317.7,96.9 317.8,96.9 319.3,103.4 319.6,105.2 321.5,105.2 325.0,105.2 325.2,105.2 326.9,105.2 326.9,105.2 326.9,143.0 327.0,145.2 327.0,145.2 327.0,145.2 327.0,145.5 327.0,145.5 327.0,145.5 327.0,146.8 327.0,146.8 327.3,148.7 327.7,148.7 328.6,121.9 328.8,84.1 328.8,84.1 330.1,93.1 331.5,87.7 331.5,76.0 332.5,76.0 334.2,73.8 336.2,73.8 339.9,73.8 343.6,73.8 346.3,73.8 346.9,73.8 347.2,73.8 350.9,73.8 353.2,74.0 353.2,76.8 353.5,76.6 353.5,76.5 353.5,76.3 353.5,75.9 353.5,75.8 353.5,75.4 354.6,75.4 357.5,77.6 358.3,77.6 359.0,76.5 359.0,76.5 359.0,76.5 359.0,81.9 359.1,73.1 361.9,73.1 364.5,63.2 365.6,63.2 369.3,63.2 370.1,29.0 370.2,30.1 373.0,30.1 375.5,27.5 375.5,24.7 376.7,24.7 380.3,24.7 381.1,23.8 381.4,23.8 383.7,23.8 383.8,23.4 384.0,23.4 386.9,50.3 387.7,50.3 389.4,49.5 390.0,49.5 391.4,49.5 391.7,49.5 391.7,50.9 392.1,49.4 395.0,49.4 397.4,49.4 397.6,45.8 397.6,44.5 398.7,44.5 400.7,44.5 402.2,45.5 402.4,45.5 405.2,63.7 405.8,62.6 405.8,60.2 405.9,39.9 406.1,39.9 408.0,39.9 408.0,41.5 408.1,41.5 408.6,41.5 409.8,41.5 413.0,42.7 413.4,42.7 413.5,42.7 414.2,36.8 415.0,36.8 415.0,36.8 415.0,48.5 415.2,48.5 415.3,49.6 415.4,49.6 415.4,49.6 415.5,49.6 416.3,59.5 416.5,61.9 416.9,55.8 416.9,55.6 417.1,55.6 418.3,55.6 418.8,55.6 419.7,55.4 420.8,55.4 422.4,55.4 424.5,55.4 425.2,59.0 428.0,59.0 428.0,51.0 428.1,51.0 429.9,51.0 430.5,51.1 430.9,53.8 431.6,53.8 431.8,53.8 431.9,54.0 432.9,74.3 433.7,74.3 433.8,80.4 434.2,80.4 434.5,80.4 434.5,80.4 434.5,80.4 435.5,80.4 436.2,80.3 436.7,80.3 436.7,80.3 437.5,86.3 439.0,81.9 439.2,81.9 439.7,81.9 440.9,82.3 442.8,82.3 446.5,82.3 450.2,82.3 450.8,82.4 453.9,82.4 457.6,82.4 458.3,81.9 461.2,81.9 462.1,81.9 464.9,81.9 468.2,81.9 468.6,81.9 469.3,62.7 472.3,62.7 475.9,62.7 477.6,59.2 479.6,59.2 483.1,55.1 483.3,55.1 487.0,55.1 488.5,55.0 489.1,55.0 490.7,55.0 491.3,53.0 494.0,52.9 494.1,52.9 494.1,52.8 494.1,52.8 494.3,52.8 497.9,52.8 497.9,52.8 498.0,52.8 499.7,52.8 500.0,52.8 500.0,52.8 501.7,52.8 503.3,52.8 503.4,54.8 503.4,55.6 505.4,55.6 506.3,58.5 506.3,77.7 509.0,77.7 512.7,77.7 516.4,77.7 519.5,77.7 519.5,77.7 519.5,77.7 519.6,78.1 519.6,81.6 519.7,85.9 519.8,85.9 520.1,90.0 520.1,90.0 523.7,90.0 526.6,90.0 526.6,91.4 527.4,91.4 531.1,91.4 534.8,91.4 538.5,91.4 542.1,91.4 545.8,91.4 549.5,91.4 553.2,91.4 556.8,91.4 560.5,91.4 564.2,91.4 567.9,91.4 571.6,91.4 575.2,91.4 578.9,91.4 582.6,91.4 586.3,91.4 589.9,91.4 590.0,91.4"/><polyline class="s2" points="64.0,212.0 64.1,212.0 66.8,212.0 67.8,212.0 71.4,212.0 75.1,212.0 77.9,212.0 78.8,212.0 80.8,212.0 82.5,212.0 83.4,212.0 86.1,212.0 89.6,212.0 89.8,212.0 93.5,212.0 96.7,212.0 97.2,211.8 99.9,193.8 99.9,195.4 99.9,206.3 99.9,206.8 99.9,211.8 99.9,211.0 99.9,211.4 99.9,195.6 99.9,196.2 99.9,212.0 100.0,212.0 100.8,212.0 101.3,212.0 104.5,212.0 105.5,212.0 108.2,212.0 111.0,209.1 111.9,212.0 115.6,212.0 116.4,212.0 116.5,211.5 119.2,212.0 121.9,208.4 122.9,212.0 124.8,212.0 126.6,212.0 127.4,188.8 127.6,212.0 127.7,212.0 127.9,212.0 128.5,212.0 128.7,212.0 130.3,195.9 132.3,212.0 133.0,212.0 133.0,212.0 133.0,185.8 133.0,212.0 133.9,212.0 134.9,212.0 135.7,203.4 135.7,174.3 135.8,212.0 136.1,212.0 136.1,212.0 136.9,212.0 136.9,212.0 137.6,212.0 138.5,212.0 138.5,212.0 139.6,212.0 140.7,212.0 141.3,212.0 141.3,184.2 144.0,212.0 144.2,212.0 145.0,212.0 146.0,212.0 146.0,212.0 146.1,212.0 148.7,212.0 148.9,212.0 149.0,212.0 149.5,212.0 149.6,212.0 149.6,212.0 149.6,212.0 149.7,212.0 149.7,212.0 149.7,212.0 150.7,212.0 151.2,212.0 151.7,212.0 151.7,212.0 152.3,212.0 152.6,212.0 153.4,212.0 153.4,212.0 153.9,212.0 153.9,212.0 154.0,212.0 155.1,212.0 156.0,212.0 158.6,212.0 159.7,212.0 159.9,212.0 159.9,212.0 163.2,212.0 163.4,212.0 167.0,212.0 168.8,212.0 170.7,212.0 173.7,212.0 173.7,212.0 174.4,212.0 178.1,212.0 181.8,212.0 181.9,212.0 185.3,212.0 185.4,212.0 185.4,212.0 188.2,212.0 189.1,212.0 192.8,212.0 196.4,210.6 196.5,212.0 196.5,212.0 197.4,212.0 197.4,212.0 200.1,212.0 201.9,212.0 203.8,212.0 207.4,212.0 207.4,211.4 207.5,212.0 209.6,212.0 210.2,212.0 210.3,212.0 211.2,212.0 212.9,193.1 213.0,212.0 213.0,212.0 214.8,212.0 218.4,212.0 218.4,211.4 218.4,212.0 218.5,212.0 219.6,212.0 220.7,212.0 220.8,212.0 222.2,212.0 224.0,212.0 224.5,212.0 225.9,212.0 226.8,212.0 227.7,212.0 227.7,212.0 228.0,212.0 228.0,212.0 228.1,212.0 229.6,212.0 229.6,212.0 229.6,212.0 231.3,212.0 231.6,212.0 232.8,212.0 233.2,212.0 233.8,212.0 233.8,212.0 236.9,212.0 237.4,212.0 237.7,208.1 237.8,212.0 237.8,212.0 237.8,212.0 237.8,212.0 238.1,212.0 238.1,212.0 238.1,212.0 238.2,212.0 238.2,212.0 240.0,212.0 240.0,212.0 240.5,204.3 240.5,212.0 240.6,212.0 243.2,212.0 243.3,212.0 244.3,212.0 246.0,212.0 247.9,212.0 248.8,212.0 249.7,212.0 251.4,212.0 251.6,212.0 251.7,212.0 251.8,212.0 251.8,212.0 251.9,212.0 252.7,212.0 253.5,212.0 253.7,212.0 254.3,212.0 254.3,212.0 254.4,212.0 254.7,212.0 254.7,212.0 255.1,212.0 255.1,212.0 255.3,212.0 255.6,212.0 255.7,212.0 256.5,212.0 256.5,212.0 257.1,212.0 257.8,212.0 257.9,212.0 258.0,212.0 259.0,212.0 259.0,212.0 259.3,212.0 260.2,212.0 260.5,212.0 260.5,212.0 262.6,212.0 262.7,212.0 265.6,212.0 266.3,212.0 270.0,212.0 273.6,212.0 273.6,212.0 273.7,212.0 276.4,212.0 277.4,212.0 281.0,212.0 281.2,212.0 281.8,212.0 281.9,212.0 284.6,212.0 284.7,212.0 288.4,212.0 288.7,212.0 289.9,212.0 289.9,212.0 289.9,212.0 290.1,211.8 290.1,212.0 290.2,212.0 290.2,203.8 290.2,212.0 291.1,212.0 292.1,212.0 295.0,212.0 295.7,211.6 295.7,212.0 295.8,212.0 298.1,212.0 298.3,212.0 298.4,212.0 299.4,212.0 303.1,212.0 306.1,212.0 306.8,212.0 308.0,212.0 308.0,212.0 310.5,212.0 314.1,212.0 315.9,212.0 316.3,212.0 316.4,212.0 317.6,200.3 317.7,211.8 317.7,204.2 317.8,212.0 319.3,212.0 319.6,212.0 321.5,212.0 325.0,212.0 325.2,212.0 326.9,212.0 326.9,212.0 326.9,212.0 327.0,212.0 327.0,212.0 327.0,212.0 327.0,212.0 327.0,212.0 327.0,212.0 327.0,212.0 327.0,212.0 327.3,212.0 327.7,212.0 328.6,204.9 328.8,212.0 328.8,212.0 330.1,212.0 331.5,212.0 331.5,212.0 332.5,212.0 334.2,209.8 336.2,212.0 339.9,212.0 343.6,212.0 346.3,212.0 346.9,212.0 347.2,212.0 350.9,212.0 353.2,212.0 353.2,212.0 353.5,211.9 353.5,211.2 353.5,211.1 353.5,211.5 353.5,211.2 353.5,211.6 354.6,212.0 357.5,212.0 358.3,212.0 359.0,212.0 359.0,212.0 359.0,212.0 359.0,212.0 359.1,212.0 361.9,212.0 364.5,212.0 365.6,212.0 369.3,212.0 370.1,212.0 370.2,212.0 373.0,212.0 375.5,212.0 375.5,212.0 376.7,212.0 380.3,212.0 381.1,212.0 381.4,212.0 383.7,212.0 383.8,212.0 384.0,212.0 386.9,212.0 387.7,212.0 389.4,212.0 390.0,212.0 391.4,212.0 391.7,212.0 391.7,212.0 392.1,212.0 395.0,212.0 397.4,212.0 397.6,212.0 397.6,212.0 398.7,212.0 400.7,212.0 402.2,212.0 402.4,212.0 405.2,212.0 405.8,209.0 405.8,212.0 405.9,211.9 406.1,212.0 408.0,212.0 408.0,212.0 408.1,212.0 408.6,212.0 409.8,212.0 413.0,212.0 413.4,212.0 413.5,212.0 414.2,212.0 415.0,212.0 415.0,212.0 415.0,212.0 415.2,212.0 415.3,212.0 415.4,212.0 415.4,212.0 415.5,212.0 416.3,212.0 416.5,212.0 416.9,211.2 416.9,212.0 417.1,212.0 418.3,212.0 418.8,212.0 419.7,212.0 420.8,212.0 422.4,212.0 424.5,212.0 425.2,212.0 428.0,212.0 428.0,212.0 428.1,212.0 429.9,212.0 430.5,212.0 430.9,212.0 431.6,212.0 431.8,212.0 431.9,212.0 432.9,212.0 433.7,212.0 433.8,212.0 434.2,212.0 434.5,212.0 434.5,212.0 434.5,212.0 435.5,212.0 436.2,212.0 436.7,212.0 436.7,212.0 437.5,212.0 439.0,212.0 439.2,212.0 439.7,212.0 440.9,212.0 442.8,212.0 446.5,212.0 450.2,212.0 450.8,212.0 453.9,212.0 457.6,212.0 458.3,211.5 461.2,212.0 462.1,212.0 464.9,212.0 468.2,212.0 468.6,212.0 469.3,212.0 472.3,212.0 475.9,212.0 477.6,212.0 479.6,212.0 483.1,212.0 483.3,212.0 487.0,212.0 488.5,174.3 489.1,212.0 490.7,212.0 491.3,212.0 494.0,211.7 494.1,174.3 494.1,212.0 494.1,156.0 494.3,212.0 497.9,212.0 497.9,212.0 498.0,212.0 499.7,210.1 500.0,212.0 500.0,212.0 501.7,212.0 503.3,212.0 503.4,212.0 503.4,212.0 505.4,212.0 506.3,212.0 506.3,212.0 509.0,212.0 512.7,212.0 516.4,212.0 519.5,212.0 519.5,212.0 519.5,212.0 519.6,212.0 519.6,212.0 519.7,212.0 519.8,212.0 520.1,212.0 520.1,212.0 523.7,212.0 526.6,212.0 526.6,212.0 527.4,212.0 531.1,212.0 534.8,212.0 538.5,212.0 542.1,212.0 545.8,212.0 549.5,212.0 553.2,212.0 556.8,212.0 560.5,212.0 564.2,212.0 567.9,212.0 571.6,212.0 575.2,212.0 578.9,212.0 582.6,212.0 586.3,212.0 589.9,212.0 590.0,212.0"/><circle class="f1" cx="600" cy="90.4" r="4"/><text x="610" y="94.4">Executed</text><text class="ink" x="610" y="107.4">$1,598</text><circle class="f2" cx="600" cy="211.0" r="4"/><text x="610" y="215.0">Pending</text><text class="ink" x="610" y="228.0">$0</text><rect class="hit" x="64.0" y="14" width="1.4" height="198"><title>2026-12-12 22:58
+Executed: $0
+Pending: $0</title></rect><rect class="hit" x="65.4" y="14" width="3.7" height="198"><title>2026-12-12 23:44
+Executed: $33
+Pending: $0</title></rect><rect class="hit" x="69.1" y="14" width="5.5" height="198"><title>2026-12-13 01:00
+Executed: $33
+Pending: $0</title></rect><rect class="hit" x="74.6" y="14" width="4.7" height="198"><title>2026-12-13 02:45
+Executed: $44
+Pending: $0</title></rect><rect class="hit" x="79.3" y="14" width="2.8" height="198"><title>2026-12-13 03:33
+Executed: $12
+Pending: $0</title></rect><rect class="hit" x="82.1" y="14" width="4.4" height="198"><title>2026-12-13 04:15
+Executed: $27
+Pending: $0</title></rect><rect class="hit" x="86.5" y="14" width="5.1" height="198"><title>2026-12-13 05:55
+Executed: $27
+Pending: $0</title></rect><rect class="hit" x="91.5" y="14" width="3.8" height="198"><title>2026-12-13 07:00
+Executed: $27
+Pending: $0</title></rect><rect class="hit" x="95.3" y="14" width="3.2" height="198"><title>2026-12-13 08:00
+Executed: $27
+Pending: $2</title></rect><rect class="hit" x="98.5" y="14" width="1.4" height="198"><title>2026-12-13 08:44
+Executed: $65
+Pending: $220</title></rect><rect class="hit" x="99.9" y="14" width="1.0" height="198"><title>2026-12-13 08:44
+Executed: $76
+Pending: $69</title></rect><rect class="hit" x="99.9" y="14" width="1.0" height="198"><title>2026-12-13 08:44
+Executed: $146
+Pending: $13</title></rect><rect class="hit" x="99.9" y="14" width="1.0" height="198"><title>2026-12-13 08:45
+Executed: $172
+Pending: $217</title></rect><rect class="hit" x="99.9" y="14" width="1.0" height="198"><title>2026-12-13 08:45
+Executed: $181
+Pending: $0</title></rect><rect class="hit" x="100.4" y="14" width="2.3" height="198"><title>2026-12-13 09:00
+Executed: $185
+Pending: $0</title></rect><rect class="hit" x="102.7" y="14" width="3.7" height="198"><title>2026-12-13 10:00
+Executed: $173
+Pending: $0</title></rect><rect class="hit" x="106.4" y="14" width="3.7" height="198"><title>2026-12-13 11:00
+Executed: $208
+Pending: $0</title></rect><rect class="hit" x="110.0" y="14" width="4.1" height="198"><title>2026-12-13 12:00
+Executed: $362
+Pending: $0</title></rect><rect class="hit" x="114.1" y="14" width="3.7" height="198"><title>2026-12-13 13:13
+Executed: $369
+Pending: $0</title></rect><rect class="hit" x="117.8" y="14" width="3.2" height="198"><title>2026-12-13 14:00
+Executed: $372
+Pending: $0</title></rect><rect class="hit" x="121.1" y="14" width="3.7" height="198"><title>2026-12-13 15:00
+Executed: $282
+Pending: $0</title></rect><rect class="hit" x="124.8" y="14" width="2.4" height="198"><title>2026-12-13 16:00
+Executed: $394
+Pending: $0</title></rect><rect class="hit" x="127.1" y="14" width="1.0" height="198"><title>2026-12-13 16:17
+Executed: $444
+Pending: $0</title></rect><rect class="hit" x="127.8" y="14" width="1.0" height="198"><title>2026-12-13 16:20
+Executed: $429
+Pending: $0</title></rect><rect class="hit" x="128.3" y="14" width="2.2" height="198"><title>2026-12-13 16:33
+Executed: $429
+Pending: $0</title></rect><rect class="hit" x="130.5" y="14" width="2.2" height="198"><title>2026-12-13 17:32
+Executed: $429
+Pending: $0</title></rect><rect class="hit" x="132.6" y="14" width="1.0" height="198"><title>2026-12-13 17:44
+Executed: $480
+Pending: $0</title></rect><rect class="hit" x="133.0" y="14" width="1.0" height="198"><title>2026-12-13 17:45
+Executed: $846
+Pending: $0</title></rect><rect class="hit" x="133.9" y="14" width="1.4" height="198"><title>2026-12-13 18:14
+Executed: $838
+Pending: $0</title></rect><rect class="hit" x="135.3" y="14" width="1.0" height="198"><title>2026-12-13 18:29
+Executed: $1,302
+Pending: $500</title></rect><rect class="hit" x="135.9" y="14" width="1.0" height="198"><title>2026-12-13 18:35
+Executed: $1,460
+Pending: $0</title></rect><rect class="hit" x="136.5" y="14" width="1.0" height="198"><title>2026-12-13 18:47
+Executed: $1,460
+Pending: $0</title></rect><rect class="hit" x="137.2" y="14" width="1.0" height="198"><title>2026-12-13 19:00
+Executed: $1,257
+Pending: $0</title></rect><rect class="hit" x="138.1" y="14" width="1.6" height="198"><title>2026-12-13 19:14
+Executed: $1,261
+Pending: $0</title></rect><rect class="hit" x="139.6" y="14" width="1.4" height="198"><title>2026-12-13 19:50
+Executed: $1,261
+Pending: $0</title></rect><rect class="hit" x="141.0" y="14" width="1.7" height="198"><title>2026-12-13 20:00
+Executed: $1,759
+Pending: $368</title></rect><rect class="hit" x="142.7" y="14" width="2.3" height="198"><title>2026-12-13 20:47
+Executed: $1,357
+Pending: $0</title></rect><rect class="hit" x="145.1" y="14" width="1.0" height="198"><title>2026-12-13 21:15
+Executed: $1,357
+Pending: $0</title></rect><rect class="hit" x="146.0" y="14" width="1.5" height="198"><title>2026-12-13 21:17
+Executed: $1,357
+Pending: $0</title></rect><rect class="hit" x="147.5" y="14" width="1.7" height="198"><title>2026-12-13 22:04
+Executed: $1,329
+Pending: $0</title></rect><rect class="hit" x="149.2" y="14" width="1.0" height="198"><title>2026-12-13 22:13
+Executed: $1,412
+Pending: $0</title></rect><rect class="hit" x="149.6" y="14" width="1.0" height="198"><title>2026-12-13 22:16
+Executed: $1,412
+Pending: $0</title></rect><rect class="hit" x="149.7" y="14" width="1.0" height="198"><title>2026-12-13 22:16
+Executed: $1,378
+Pending: $0</title></rect><rect class="hit" x="149.7" y="14" width="1.0" height="198"><title>2026-12-13 22:17
+Executed: $1,361
+Pending: $0</title></rect><rect class="hit" x="150.5" y="14" width="1.0" height="198"><title>2026-12-13 22:40
+Executed: $1,361
+Pending: $0</title></rect><rect class="hit" x="151.5" y="14" width="1.0" height="198"><title>2026-12-13 22:50
+Executed: $1,361
+Pending: $0</title></rect><rect class="hit" x="152.2" y="14" width="1.0" height="198"><title>2026-12-13 23:03
+Executed: $1,203
+Pending: $0</title></rect><rect class="hit" x="153.0" y="14" width="1.0" height="198"><title>2026-12-13 23:17
+Executed: $704
+Pending: $0</title></rect><rect class="hit" x="153.7" y="14" width="1.0" height="198"><title>2026-12-13 23:25
+Executed: $701
+Pending: $0</title></rect><rect class="hit" x="154.5" y="14" width="2.4" height="198"><title>2026-12-13 23:45
+Executed: $1,201
+Pending: $0</title></rect><rect class="hit" x="156.9" y="14" width="2.4" height="198"><title>2026-12-14 00:42
+Executed: $836
+Pending: $0</title></rect><rect class="hit" x="159.3" y="14" width="2.3" height="198"><title>2026-12-14 01:03
+Executed: $723
+Pending: $0</title></rect><rect class="hit" x="161.6" y="14" width="3.6" height="198"><title>2026-12-14 01:58
+Executed: $722
+Pending: $0</title></rect><rect class="hit" x="165.1" y="14" width="3.7" height="198"><title>2026-12-14 03:00
+Executed: $722
+Pending: $0</title></rect><rect class="hit" x="168.9" y="14" width="3.3" height="198"><title>2026-12-14 04:00
+Executed: $725
+Pending: $0</title></rect><rect class="hit" x="172.2" y="14" width="3.7" height="198"><title>2026-12-14 04:48
+Executed: $724
+Pending: $0</title></rect><rect class="hit" x="175.9" y="14" width="4.1" height="198"><title>2026-12-14 06:00
+Executed: $724
+Pending: $0</title></rect><rect class="hit" x="180.0" y="14" width="3.7" height="198"><title>2026-12-14 07:02
+Executed: $717
+Pending: $0</title></rect><rect class="hit" x="183.7" y="14" width="3.1" height="198"><title>2026-12-14 07:59
+Executed: $1,052
+Pending: $0</title></rect><rect class="hit" x="186.8" y="14" width="3.7" height="198"><title>2026-12-14 08:44
+Executed: $1,053
+Pending: $0</title></rect><rect class="hit" x="190.5" y="14" width="4.2" height="198"><title>2026-12-14 10:00
+Executed: $1,053
+Pending: $0</title></rect><rect class="hit" x="194.6" y="14" width="2.3" height="198"><title>2026-12-14 11:00
+Executed: $1,077
+Pending: $0</title></rect><rect class="hit" x="196.9" y="14" width="1.8" height="198"><title>2026-12-14 11:15
+Executed: $1,077
+Pending: $0</title></rect><rect class="hit" x="198.8" y="14" width="3.2" height="198"><title>2026-12-14 12:00
+Executed: $1,077
+Pending: $0</title></rect><rect class="hit" x="202.0" y="14" width="3.7" height="198"><title>2026-12-14 13:00
+Executed: $1,110
+Pending: $0</title></rect><rect class="hit" x="205.6" y="14" width="2.9" height="198"><title>2026-12-14 13:59
+Executed: $1,532
+Pending: $8</title></rect><rect class="hit" x="208.5" y="14" width="1.4" height="198"><title>2026-12-14 14:34
+Executed: $1,532
+Pending: $0</title></rect><rect class="hit" x="210.0" y="14" width="1.6" height="198"><title>2026-12-14 14:45
+Executed: $1,532
+Pending: $0</title></rect><rect class="hit" x="211.6" y="14" width="1.3" height="198"><title>2026-12-14 15:27
+Executed: $1,227
+Pending: $251</title></rect><rect class="hit" x="212.9" y="14" width="2.8" height="198"><title>2026-12-14 15:29
+Executed: $1,238
+Pending: $0</title></rect><rect class="hit" x="215.7" y="14" width="2.7" height="198"><title>2026-12-14 16:57
+Executed: $1,434
+Pending: $0</title></rect><rect class="hit" x="218.4" y="14" width="1.0" height="198"><title>2026-12-14 16:58
+Executed: $1,542
+Pending: $0</title></rect><rect class="hit" x="219.0" y="14" width="1.2" height="198"><title>2026-12-14 17:16
+Executed: $1,512
+Pending: $0</title></rect><rect class="hit" x="220.2" y="14" width="2.2" height="198"><title>2026-12-14 17:37
+Executed: $1,512
+Pending: $0</title></rect><rect class="hit" x="222.4" y="14" width="2.5" height="198"><title>2026-12-14 18:29
+Executed: $1,642
+Pending: $0</title></rect><rect class="hit" x="225.0" y="14" width="1.8" height="198"><title>2026-12-14 19:00
+Executed: $1,642
+Pending: $0</title></rect><rect class="hit" x="226.8" y="14" width="1.1" height="198"><title>2026-12-14 19:29
+Executed: $1,642
+Pending: $0</title></rect><rect class="hit" x="227.9" y="14" width="1.0" height="198"><title>2026-12-14 19:34
+Executed: $1,642
+Pending: $0</title></rect><rect class="hit" x="228.0" y="14" width="1.0" height="198"><title>2026-12-14 19:35
+Executed: $1,627
+Pending: $0</title></rect><rect class="hit" x="228.8" y="14" width="1.6" height="198"><title>2026-12-14 19:59
+Executed: $1,627
+Pending: $0</title></rect><rect class="hit" x="230.4" y="14" width="1.6" height="198"><title>2026-12-14 20:28
+Executed: $1,627
+Pending: $0</title></rect><rect class="hit" x="232.1" y="14" width="1.3" height="198"><title>2026-12-14 20:52
+Executed: $1,625
+Pending: $0</title></rect><rect class="hit" x="233.3" y="14" width="2.1" height="198"><title>2026-12-14 21:09
+Executed: $1,233
+Pending: $0</title></rect><rect class="hit" x="235.4" y="14" width="1.9" height="198"><title>2026-12-14 22:00
+Executed: $1,202
+Pending: $0</title></rect><rect class="hit" x="237.3" y="14" width="1.0" height="198"><title>2026-12-14 22:13
+Executed: $1,063
+Pending: $52</title></rect><rect class="hit" x="237.8" y="14" width="1.0" height="198"><title>2026-12-14 22:15
+Executed: $875
+Pending: $0</title></rect><rect class="hit" x="237.8" y="14" width="1.0" height="198"><title>2026-12-14 22:15
+Executed: $875
+Pending: $0</title></rect><rect class="hit" x="238.0" y="14" width="1.0" height="198"><title>2026-12-14 22:19
+Executed: $875
+Pending: $0</title></rect><rect class="hit" x="238.1" y="14" width="1.0" height="198"><title>2026-12-14 22:20
+Executed: $792
+Pending: $0</title></rect><rect class="hit" x="239.1" y="14" width="1.1" height="198"><title>2026-12-14 22:49
+Executed: $788
+Pending: $0</title></rect><rect class="hit" x="240.2" y="14" width="1.0" height="198"><title>2026-12-14 22:58
+Executed: $788
+Pending: $102</title></rect><rect class="hit" x="240.5" y="14" width="1.4" height="198"><title>2026-12-14 23:00
+Executed: $792
+Pending: $0</title></rect><rect class="hit" x="242.0" y="14" width="2.7" height="198"><title>2026-12-14 23:44
+Executed: $1,023
+Pending: $0</title></rect><rect class="hit" x="244.7" y="14" width="2.7" height="198"><title>2026-12-15 00:28
+Executed: $1,024
+Pending: $0</title></rect><rect class="hit" x="247.4" y="14" width="2.7" height="198"><title>2026-12-15 01:14
+Executed: $1,038
+Pending: $0</title></rect><rect class="hit" x="250.1" y="14" width="1.4" height="198"><title>2026-12-15 01:56
+Executed: $1,038
+Pending: $0</title></rect><rect class="hit" x="251.6" y="14" width="1.0" height="198"><title>2026-12-15 02:01
+Executed: $1,038
+Pending: $0</title></rect><rect class="hit" x="251.8" y="14" width="1.0" height="198"><title>2026-12-15 02:03
+Executed: $1,038
+Pending: $0</title></rect><rect class="hit" x="252.3" y="14" width="1.0" height="198"><title>2026-12-15 02:18
+Executed: $1,038
+Pending: $0</title></rect><rect class="hit" x="253.2" y="14" width="1.0" height="198"><title>2026-12-15 02:34
+Executed: $1,038
+Pending: $0</title></rect><rect class="hit" x="254.0" y="14" width="1.0" height="198"><title>2026-12-15 02:43
+Executed: $1,033
+Pending: $0</title></rect><rect class="hit" x="254.5" y="14" width="1.0" height="198"><title>2026-12-15 02:50
+Executed: $1,033
+Pending: $0</title></rect><rect class="hit" x="254.9" y="14" width="1.0" height="198"><title>2026-12-15 02:56
+Executed: $1,025
+Pending: $0</title></rect><rect class="hit" x="255.2" y="14" width="1.0" height="198"><title>2026-12-15 03:00
+Executed: $1,001
+Pending: $0</title></rect><rect class="hit" x="255.5" y="14" width="1.0" height="198"><title>2026-12-15 03:06
+Executed: $1,000
+Pending: $0</title></rect><rect class="hit" x="256.1" y="14" width="1.1" height="198"><title>2026-12-15 03:19
+Executed: $1,000
+Pending: $0</title></rect><rect class="hit" x="257.2" y="14" width="1.0" height="198"><title>2026-12-15 03:41
+Executed: $1,125
+Pending: $0</title></rect><rect class="hit" x="257.9" y="14" width="1.0" height="198"><title>2026-12-15 03:43
+Executed: $1,116
+Pending: $0</title></rect><rect class="hit" x="258.5" y="14" width="1.1" height="198"><title>2026-12-15 04:00
+Executed: $1,109
+Pending: $0</title></rect><rect class="hit" x="259.6" y="14" width="1.0" height="198"><title>2026-12-15 04:19
+Executed: $902
+Pending: $0</title></rect><rect class="hit" x="260.4" y="14" width="1.2" height="198"><title>2026-12-15 04:25
+Executed: $888
+Pending: $0</title></rect><rect class="hit" x="261.6" y="14" width="2.9" height="198"><title>2026-12-15 05:00
+Executed: $1,326
+Pending: $0</title></rect><rect class="hit" x="264.5" y="14" width="5.5" height="198"><title>2026-12-15 06:00
+Executed: $1,294
+Pending: $0</title></rect><rect class="hit" x="269.9" y="14" width="3.7" height="198"><title>2026-12-15 07:57
+Executed: $1,295
+Pending: $0</title></rect><rect class="hit" x="273.6" y="14" width="1.9" height="198"><title>2026-12-15 08:00
+Executed: $1,393
+Pending: $0</title></rect><rect class="hit" x="275.5" y="14" width="3.8" height="198"><title>2026-12-15 09:00
+Executed: $1,413
+Pending: $0</title></rect><rect class="hit" x="279.3" y="14" width="2.3" height="198"><title>2026-12-15 10:02
+Executed: $1,413
+Pending: $0</title></rect><rect class="hit" x="281.5" y="14" width="1.8" height="198"><title>2026-12-15 10:13
+Executed: $1,462
+Pending: $0</title></rect><rect class="hit" x="283.3" y="14" width="3.4" height="198"><title>2026-12-15 11:00
+Executed: $1,962
+Pending: $0</title></rect><rect class="hit" x="286.7" y="14" width="2.6" height="198"><title>2026-12-15 12:04
+Executed: $1,962
+Pending: $0</title></rect><rect class="hit" x="289.3" y="14" width="1.0" height="198"><title>2026-12-15 12:24
+Executed: $1,863
+Pending: $0</title></rect><rect class="hit" x="290.0" y="14" width="1.0" height="198"><title>2026-12-15 12:28
+Executed: $2,034
+Pending: $3</title></rect><rect class="hit" x="290.1" y="14" width="1.0" height="198"><title>2026-12-15 12:28
+Executed: $2,206
+Pending: $0</title></rect><rect class="hit" x="290.2" y="14" width="1.0" height="198"><title>2026-12-15 12:29
+Executed: $2,294
+Pending: $0</title></rect><rect class="hit" x="291.1" y="14" width="2.8" height="198"><title>2026-12-15 13:00
+Executed: $1,855
+Pending: $0</title></rect><rect class="hit" x="293.9" y="14" width="1.8" height="198"><title>2026-12-15 13:59
+Executed: $1,737
+Pending: $5</title></rect><rect class="hit" x="295.7" y="14" width="1.3" height="198"><title>2026-12-15 14:00
+Executed: $1,748
+Pending: $0</title></rect><rect class="hit" x="297.0" y="14" width="1.8" height="198"><title>2026-12-15 14:41
+Executed: $1,748
+Pending: $0</title></rect><rect class="hit" x="298.9" y="14" width="3.9" height="198"><title>2026-12-15 15:00
+Executed: $1,747
+Pending: $0</title></rect><rect class="hit" x="302.8" y="14" width="4.3" height="198"><title>2026-12-15 16:48
+Executed: $1,747
+Pending: $0</title></rect><rect class="hit" x="307.0" y="14" width="2.2" height="198"><title>2026-12-15 17:19
+Executed: $1,402
+Pending: $0</title></rect><rect class="hit" x="309.2" y="14" width="3.9" height="198"><title>2026-12-15 18:00
+Executed: $1,402
+Pending: $0</title></rect><rect class="hit" x="313.2" y="14" width="3.0" height="198"><title>2026-12-15 19:28
+Executed: $1,402
+Pending: $0</title></rect><rect class="hit" x="316.2" y="14" width="1.0" height="198"><title>2026-12-15 19:37
+Executed: $1,400
+Pending: $0</title></rect><rect class="hit" x="317.1" y="14" width="1.0" height="198"><title>2026-12-15 19:58
+Executed: $1,522
+Pending: $2</title></rect><rect class="hit" x="317.8" y="14" width="1.0" height="198"><title>2026-12-15 20:00
+Executed: $1,524
+Pending: $0</title></rect><rect class="hit" x="318.7" y="14" width="3.6" height="198"><title>2026-12-15 20:29
+Executed: $1,415
+Pending: $0</title></rect><rect class="hit" x="322.3" y="14" width="3.7" height="198"><title>2026-12-15 21:57
+Executed: $1,415
+Pending: $0</title></rect><rect class="hit" x="326.0" y="14" width="1.0" height="198"><title>2026-12-15 22:28
+Executed: $1,415
+Pending: $0</title></rect><rect class="hit" x="326.9" y="14" width="1.0" height="198"><title>2026-12-15 22:28
+Executed: $915
+Pending: $0</title></rect><rect class="hit" x="326.9" y="14" width="1.0" height="198"><title>2026-12-15 22:29
+Executed: $884
+Pending: $0</title></rect><rect class="hit" x="327.0" y="14" width="1.0" height="198"><title>2026-12-15 22:29
+Executed: $882
+Pending: $0</title></rect><rect class="hit" x="327.0" y="14" width="1.0" height="198"><title>2026-12-15 22:29
+Executed: $882
+Pending: $0</title></rect><rect class="hit" x="327.0" y="14" width="1.0" height="198"><title>2026-12-15 22:29
+Executed: $863
+Pending: $0</title></rect><rect class="hit" x="327.3" y="14" width="1.0" height="198"><title>2026-12-15 22:40
+Executed: $838
+Pending: $0</title></rect><rect class="hit" x="328.2" y="14" width="1.2" height="198"><title>2026-12-15 22:58
+Executed: $1,694
+Pending: $0</title></rect><rect class="hit" x="329.4" y="14" width="1.4" height="198"><title>2026-12-15 23:20
+Executed: $1,575
+Pending: $0</title></rect><rect class="hit" x="330.8" y="14" width="2.0" height="198"><title>2026-12-15 23:43
+Executed: $1,802
+Pending: $0</title></rect><rect class="hit" x="332.8" y="14" width="4.2" height="198"><title>2026-12-16 00:26
+Executed: $1,831
+Pending: $29</title></rect><rect class="hit" x="337.0" y="14" width="6.1" height="198"><title>2026-12-16 02:00
+Executed: $1,831
+Pending: $0</title></rect><rect class="hit" x="343.1" y="14" width="3.7" height="198"><title>2026-12-16 03:44
+Executed: $1,831
+Pending: $0</title></rect><rect class="hit" x="346.8" y="14" width="3.4" height="198"><title>2026-12-16 04:00
+Executed: $1,831
+Pending: $0</title></rect><rect class="hit" x="350.2" y="14" width="3.1" height="198"><title>2026-12-16 05:36
+Executed: $1,829
+Pending: $0</title></rect><rect class="hit" x="353.3" y="14" width="1.0" height="198"><title>2026-12-16 05:41
+Executed: $1,794
+Pending: $2</title></rect><rect class="hit" x="353.5" y="14" width="1.0" height="198"><title>2026-12-16 05:42
+Executed: $1,798
+Pending: $12</title></rect><rect class="hit" x="353.5" y="14" width="1.0" height="198"><title>2026-12-16 05:42
+Executed: $1,805
+Pending: $11</title></rect><rect class="hit" x="354.0" y="14" width="2.4" height="198"><title>2026-12-16 06:00
+Executed: $1,810
+Pending: $0</title></rect><rect class="hit" x="356.4" y="14" width="2.2" height="198"><title>2026-12-16 07:00
+Executed: $1,781
+Pending: $0</title></rect><rect class="hit" x="358.6" y="14" width="1.0" height="198"><title>2026-12-16 07:12
+Executed: $1,795
+Pending: $0</title></rect><rect class="hit" x="359.0" y="14" width="1.5" height="198"><title>2026-12-16 07:12
+Executed: $1,723
+Pending: $0</title></rect><rect class="hit" x="360.5" y="14" width="3.3" height="198"><title>2026-12-16 08:00
+Executed: $1,840
+Pending: $0</title></rect><rect class="hit" x="363.8" y="14" width="4.1" height="198"><title>2026-12-16 09:00
+Executed: $1,972
+Pending: $0</title></rect><rect class="hit" x="367.8" y="14" width="3.7" height="198"><title>2026-12-16 10:12
+Executed: $2,424
+Pending: $0</title></rect><rect class="hit" x="371.5" y="14" width="2.7" height="198"><title>2026-12-16 11:00
+Executed: $2,410
+Pending: $0</title></rect><rect class="hit" x="374.3" y="14" width="3.7" height="198"><title>2026-12-16 11:41
+Executed: $2,482
+Pending: $0</title></rect><rect class="hit" x="377.9" y="14" width="2.9" height="198"><title>2026-12-16 13:00
+Executed: $2,482
+Pending: $0</title></rect><rect class="hit" x="380.9" y="14" width="1.8" height="198"><title>2026-12-16 13:17
+Executed: $2,494
+Pending: $0</title></rect><rect class="hit" x="382.6" y="14" width="2.7" height="198"><title>2026-12-16 13:57
+Executed: $2,498
+Pending: $0</title></rect><rect class="hit" x="385.4" y="14" width="2.8" height="198"><title>2026-12-16 14:46
+Executed: $2,143
+Pending: $0</title></rect><rect class="hit" x="388.1" y="14" width="2.2" height="198"><title>2026-12-16 15:27
+Executed: $2,153
+Pending: $0</title></rect><rect class="hit" x="390.4" y="14" width="1.1" height="198"><title>2026-12-16 16:00
+Executed: $2,153
+Pending: $0</title></rect><rect class="hit" x="391.5" y="14" width="1.8" height="198"><title>2026-12-16 16:04
+Executed: $2,134
+Pending: $0</title></rect><rect class="hit" x="393.3" y="14" width="3.0" height="198"><title>2026-12-16 17:00
+Executed: $2,154
+Pending: $0</title></rect><rect class="hit" x="396.3" y="14" width="1.8" height="198"><title>2026-12-16 17:41
+Executed: $2,202
+Pending: $0</title></rect><rect class="hit" x="398.2" y="14" width="2.3" height="198"><title>2026-12-16 18:00
+Executed: $2,219
+Pending: $0</title></rect><rect class="hit" x="400.5" y="14" width="3.2" height="198"><title>2026-12-16 18:56
+Executed: $2,206
+Pending: $0</title></rect><rect class="hit" x="403.7" y="14" width="1.8" height="198"><title>2026-12-16 19:45
+Executed: $1,965
+Pending: $0</title></rect><rect class="hit" x="405.5" y="14" width="1.0" height="198"><title>2026-12-16 19:56
+Executed: $2,011
+Pending: $0</title></rect><rect class="hit" x="406.0" y="14" width="1.1" height="198"><title>2026-12-16 20:00
+Executed: $2,280
+Pending: $0</title></rect><rect class="hit" x="407.1" y="14" width="1.3" height="198"><title>2026-12-16 20:32
+Executed: $2,259
+Pending: $0</title></rect><rect class="hit" x="408.3" y="14" width="2.5" height="198"><title>2026-12-16 20:40
+Executed: $2,259
+Pending: $0</title></rect><rect class="hit" x="410.8" y="14" width="2.4" height="198"><title>2026-12-16 21:53
+Executed: $2,243
+Pending: $0</title></rect><rect class="hit" x="413.2" y="14" width="1.0" height="198"><title>2026-12-16 22:00
+Executed: $2,243
+Pending: $0</title></rect><rect class="hit" x="414.2" y="14" width="1.0" height="198"><title>2026-12-16 22:25
+Executed: $2,322
+Pending: $0</title></rect><rect class="hit" x="415.0" y="14" width="1.0" height="198"><title>2026-12-16 22:26
+Executed: $2,166
+Pending: $0</title></rect><rect class="hit" x="415.2" y="14" width="1.0" height="198"><title>2026-12-16 22:30
+Executed: $2,152
+Pending: $0</title></rect><rect class="hit" x="415.4" y="14" width="1.0" height="198"><title>2026-12-16 22:32
+Executed: $2,152
+Pending: $0</title></rect><rect class="hit" x="415.9" y="14" width="1.0" height="198"><title>2026-12-16 22:46
+Executed: $2,020
+Pending: $0</title></rect><rect class="hit" x="416.6" y="14" width="1.0" height="198"><title>2026-12-16 22:56
+Executed: $2,070
+Pending: $11</title></rect><rect class="hit" x="417.0" y="14" width="1.0" height="198"><title>2026-12-16 23:00
+Executed: $2,072
+Pending: $0</title></rect><rect class="hit" x="417.9" y="14" width="1.8" height="198"><title>2026-12-16 23:27
+Executed: $2,072
+Pending: $0</title></rect><rect class="hit" x="419.8" y="14" width="2.8" height="198"><title>2026-12-17 00:00
+Executed: $2,074
+Pending: $0</title></rect><rect class="hit" x="422.6" y="14" width="3.6" height="198"><title>2026-12-17 01:00
+Executed: $2,075
+Pending: $0</title></rect><rect class="hit" x="426.2" y="14" width="1.8" height="198"><title>2026-12-17 01:56
+Executed: $2,027
+Pending: $0</title></rect><rect class="hit" x="428.0" y="14" width="1.3" height="198"><title>2026-12-17 02:00
+Executed: $2,133
+Pending: $0</title></rect><rect class="hit" x="429.3" y="14" width="1.7" height="198"><title>2026-12-17 02:38
+Executed: $2,131
+Pending: $0</title></rect><rect class="hit" x="431.0" y="14" width="1.0" height="198"><title>2026-12-17 02:56
+Executed: $2,097
+Pending: $0</title></rect><rect class="hit" x="431.7" y="14" width="1.1" height="198"><title>2026-12-17 03:01
+Executed: $2,094
+Pending: $0</title></rect><rect class="hit" x="432.8" y="14" width="1.1" height="198"><title>2026-12-17 03:31
+Executed: $1,825
+Pending: $0</title></rect><rect class="hit" x="434.0" y="14" width="1.0" height="198"><title>2026-12-17 03:38
+Executed: $1,744
+Pending: $0</title></rect><rect class="hit" x="434.3" y="14" width="1.0" height="198"><title>2026-12-17 03:43
+Executed: $1,744
+Pending: $0</title></rect><rect class="hit" x="435.0" y="14" width="1.1" height="198"><title>2026-12-17 04:00
+Executed: $1,744
+Pending: $0</title></rect><rect class="hit" x="436.1" y="14" width="1.0" height="198"><title>2026-12-17 04:19
+Executed: $1,745
+Pending: $0</title></rect><rect class="hit" x="437.1" y="14" width="1.3" height="198"><title>2026-12-17 04:33
+Executed: $1,666
+Pending: $0</title></rect><rect class="hit" x="438.3" y="14" width="1.7" height="198"><title>2026-12-17 05:00
+Executed: $1,723
+Pending: $0</title></rect><rect class="hit" x="440.0" y="14" width="3.7" height="198"><title>2026-12-17 05:28
+Executed: $1,719
+Pending: $0</title></rect><rect class="hit" x="443.7" y="14" width="5.0" height="198"><title>2026-12-17 07:00
+Executed: $1,719
+Pending: $0</title></rect><rect class="hit" x="448.7" y="14" width="5.5" height="198"><title>2026-12-17 08:10
+Executed: $1,717
+Pending: $0</title></rect><rect class="hit" x="454.2" y="14" width="5.2" height="198"><title>2026-12-17 10:00
+Executed: $1,717
+Pending: $0</title></rect><rect class="hit" x="459.4" y="14" width="3.7" height="198"><title>2026-12-17 11:00
+Executed: $1,723
+Pending: $0</title></rect><rect class="hit" x="463.1" y="14" width="3.7" height="198"><title>2026-12-17 12:00
+Executed: $1,723
+Pending: $0</title></rect><rect class="hit" x="466.7" y="14" width="3.7" height="198"><title>2026-12-17 13:00
+Executed: $1,723
+Pending: $0</title></rect><rect class="hit" x="470.4" y="14" width="4.5" height="198"><title>2026-12-17 14:00
+Executed: $1,977
+Pending: $0</title></rect><rect class="hit" x="474.9" y="14" width="5.4" height="198"><title>2026-12-17 15:27
+Executed: $2,024
+Pending: $0</title></rect><rect class="hit" x="480.4" y="14" width="4.7" height="198"><title>2026-12-17 16:56
+Executed: $2,079
+Pending: $0</title></rect><rect class="hit" x="485.0" y="14" width="3.0" height="198"><title>2026-12-17 18:00
+Executed: $2,079
+Pending: $0</title></rect><rect class="hit" x="488.0" y="14" width="2.1" height="198"><title>2026-12-17 18:34
+Executed: $2,079
+Pending: $0</title></rect><rect class="hit" x="490.2" y="14" width="2.5" height="198"><title>2026-12-17 19:10
+Executed: $2,107
+Pending: $0</title></rect><rect class="hit" x="492.7" y="14" width="1.4" height="198"><title>2026-12-17 19:55
+Executed: $2,108
+Pending: $500</title></rect><rect class="hit" x="494.1" y="14" width="1.9" height="198"><title>2026-12-17 19:56
+Executed: $2,109
+Pending: $741</title></rect><rect class="hit" x="496.0" y="14" width="1.9" height="198"><title>2026-12-17 20:58
+Executed: $2,109
+Pending: $0</title></rect><rect class="hit" x="498.0" y="14" width="1.0" height="198"><title>2026-12-17 21:00
+Executed: $2,109
+Pending: $0</title></rect><rect class="hit" x="499.0" y="14" width="1.8" height="198"><title>2026-12-17 21:32
+Executed: $2,109
+Pending: $0</title></rect><rect class="hit" x="500.9" y="14" width="1.7" height="198"><title>2026-12-17 22:00
+Executed: $2,109
+Pending: $0</title></rect><rect class="hit" x="502.5" y="14" width="1.8" height="198"><title>2026-12-17 22:27
+Executed: $2,082
+Pending: $0</title></rect><rect class="hit" x="504.4" y="14" width="1.5" height="198"><title>2026-12-17 23:00
+Executed: $2,072
+Pending: $0</title></rect><rect class="hit" x="505.9" y="14" width="3.7" height="198"><title>2026-12-17 23:16
+Executed: $1,780
+Pending: $0</title></rect><rect class="hit" x="509.5" y="14" width="6.6" height="198"><title>2026-12-18 01:00
+Executed: $1,780
+Pending: $0</title></rect><rect class="hit" x="516.1" y="14" width="3.4" height="198"><title>2026-12-18 02:50
+Executed: $1,780
+Pending: $0</title></rect><rect class="hit" x="519.5" y="14" width="1.0" height="198"><title>2026-12-18 02:51
+Executed: $1,780
+Pending: $0</title></rect><rect class="hit" x="519.6" y="14" width="1.0" height="198"><title>2026-12-18 02:52
+Executed: $1,727
+Pending: $0</title></rect><rect class="hit" x="519.7" y="14" width="1.0" height="198"><title>2026-12-18 02:54
+Executed: $1,670
+Pending: $0</title></rect><rect class="hit" x="519.9" y="14" width="3.4" height="198"><title>2026-12-18 03:00
+Executed: $1,616
+Pending: $0</title></rect><rect class="hit" x="523.4" y="14" width="3.7" height="198"><title>2026-12-18 04:47
+Executed: $1,616
+Pending: $0</title></rect><rect class="hit" x="527.0" y="14" width="4.1" height="198"><title>2026-12-18 05:00
+Executed: $1,598
+Pending: $0</title></rect><rect class="hit" x="531.1" y="14" width="7.4" height="198"><title>2026-12-18 07:00
+Executed: $1,598
+Pending: $0</title></rect><rect class="hit" x="538.5" y="14" width="7.4" height="198"><title>2026-12-18 09:00
+Executed: $1,598
+Pending: $0</title></rect><rect class="hit" x="545.8" y="14" width="7.4" height="198"><title>2026-12-18 11:00
+Executed: $1,598
+Pending: $0</title></rect><rect class="hit" x="553.2" y="14" width="7.4" height="198"><title>2026-12-18 13:00
+Executed: $1,598
+Pending: $0</title></rect><rect class="hit" x="560.5" y="14" width="7.4" height="198"><title>2026-12-18 15:00
+Executed: $1,598
+Pending: $0</title></rect><rect class="hit" x="567.9" y="14" width="7.4" height="198"><title>2026-12-18 17:00
+Executed: $1,598
+Pending: $0</title></rect><rect class="hit" x="575.2" y="14" width="7.4" height="198"><title>2026-12-18 19:00
+Executed: $1,598
+Pending: $0</title></rect><rect class="hit" x="582.6" y="14" width="5.5" height="198"><title>2026-12-18 21:00
+Executed: $1,598
+Pending: $0</title></rect><rect class="hit" x="588.1" y="14" width="1.9" height="198"><title>2026-12-18 22:00
+Executed: $1,598
+Pending: $0</title></rect></svg></div><figcaption>Data: <a href="dune_inventory.csv">dune_inventory.csv</a></figcaption></figure><figure data-csv="dune_event_exposure.csv"><h3>Correlated exposure over time: largest single event</h3><div class="scroll"><svg viewBox="0 0 720 240" role="img" aria-label="Correlated exposure over time: largest single event"><line class="grid" x1="64" x2="590" y1="212.0" y2="212.0"/><text x="56" y="216.0" text-anchor="end">$0</text><line class="grid" x1="64" x2="590" y1="136.6" y2="136.6"/><text x="56" y="140.6" text-anchor="end">$1,000</text><line class="grid" x1="64" x2="590" y1="61.1" y2="61.1"/><text x="56" y="65.1" text-anchor="end">$2,000</text><text x="64.0" y="232" text-anchor="start">13 Dec 00:00</text><text x="239.3" y="232" text-anchor="middle">14 Dec 23:20</text><text x="414.7" y="232" text-anchor="middle">16 Dec 22:40</text><text x="590.0" y="232" text-anchor="end">18 Dec 22:00</text><polyline class="s1" points="64.0,209.5 67.7,209.5 71.4,209.5 75.1,209.5 78.8,211.1 82.5,210.8 86.2,210.8 89.9,210.8 93.6,210.8 97.3,200.1 101.0,200.1 104.7,200.1 108.4,197.4 112.1,197.4 115.9,197.4 119.6,198.3 123.3,198.3 127.0,183.1 130.7,184.4 134.4,165.0 138.1,165.0 141.8,165.5 145.5,165.5 149.2,165.5 152.9,174.3 156.6,174.3 160.3,174.3 164.0,174.3 167.7,174.3 171.4,174.3 175.1,174.3 178.8,174.3 182.5,174.3 186.2,174.3 189.9,174.3 193.6,174.3 197.3,174.3 201.0,174.3 204.7,174.3 208.4,174.3 212.2,174.3 215.9,174.3 219.6,174.3 223.3,174.3 227.0,174.3 230.7,174.3 234.4,174.3 238.1,174.3 241.8,174.3 245.5,174.3 249.2,174.3 252.9,174.3 256.6,174.3 260.3,174.3 264.0,174.3 267.7,174.3 271.4,174.3 275.1,174.3 278.8,174.3 282.5,171.1 286.2,171.1 289.9,171.1 293.6,171.1 297.3,171.1 301.0,171.1 304.7,171.1 308.5,171.1 312.2,171.1 315.9,161.7 319.6,161.8 323.3,161.8 327.0,174.3 330.7,168.9 334.4,166.7 338.1,166.7 341.8,166.7 345.5,166.7 349.2,166.7 352.9,166.7 356.6,168.9 360.3,165.5 364.0,155.5 367.7,155.5 371.4,155.5 375.1,155.5 378.8,155.5 382.5,155.5 386.2,174.3 389.9,174.3 393.6,174.3 397.3,174.3 401.0,174.3 404.8,174.3 408.5,174.3 412.2,174.3 415.9,174.3 419.6,174.3 423.3,174.3 427.0,174.3 430.7,174.3 434.4,174.3 438.1,174.3 441.8,174.3 445.5,174.3 449.2,174.3 452.9,174.3 456.6,174.3 460.3,174.3 464.0,174.3 467.7,174.3 471.4,174.3 475.1,174.3 478.8,174.3 482.5,174.3 486.2,174.3 489.9,174.3 493.6,174.3 497.3,174.3 501.1,174.3 504.8,174.3 508.5,174.3 512.2,174.3 515.9,174.3 519.6,174.3 523.3,174.3 527.0,174.3 530.7,174.3 534.4,174.3 538.1,174.3 541.8,174.3 545.5,174.3 549.2,174.3 552.9,174.3 556.6,174.3 560.3,174.3 564.0,174.3 567.7,174.3 571.4,174.3 575.1,174.3 578.8,174.3 582.5,174.3 586.2,174.3 589.9,174.3 590.0,174.3"/><polyline class="s2" points="64.0,212.0 67.7,212.0 71.4,212.0 75.1,212.0 78.8,212.0 82.5,212.0 86.2,212.0 89.9,212.0 93.6,212.0 97.3,212.0 101.0,212.0 104.7,212.0 108.4,212.0 112.1,212.0 115.9,212.0 119.6,212.0 123.3,212.0 127.0,212.0 130.7,212.0 134.4,212.0 138.1,212.0 141.8,212.0 145.5,212.0 149.2,212.0 152.9,212.0 156.6,212.0 160.3,212.0 164.0,212.0 167.7,212.0 171.4,212.0 175.1,212.0 178.8,212.0 182.5,212.0 186.2,212.0 189.9,212.0 193.6,212.0 197.3,212.0 201.0,212.0 204.7,212.0 208.4,212.0 212.2,212.0 215.9,212.0 219.6,212.0 223.3,212.0 227.0,212.0 230.7,212.0 234.4,212.0 238.1,212.0 241.8,212.0 245.5,212.0 249.2,212.0 252.9,212.0 256.6,212.0 260.3,212.0 264.0,212.0 267.7,212.0 271.4,212.0 275.1,212.0 278.8,212.0 282.5,212.0 286.2,212.0 289.9,212.0 293.6,212.0 297.3,212.0 301.0,212.0 304.7,212.0 308.5,212.0 312.2,212.0 315.9,212.0 319.6,212.0 323.3,212.0 327.0,212.0 330.7,212.0 334.4,212.0 338.1,212.0 341.8,212.0 345.5,212.0 349.2,212.0 352.9,212.0 356.6,212.0 360.3,212.0 364.0,212.0 367.7,212.0 371.4,212.0 375.1,212.0 378.8,212.0 382.5,212.0 386.2,212.0 389.9,212.0 393.6,212.0 397.3,212.0 401.0,212.0 404.8,212.0 408.5,212.0 412.2,212.0 415.9,212.0 419.6,212.0 423.3,212.0 427.0,212.0 430.7,212.0 434.4,212.0 438.1,212.0 441.8,212.0 445.5,212.0 449.2,212.0 452.9,212.0 456.6,212.0 460.3,212.0 464.0,212.0 467.7,212.0 471.4,212.0 475.1,212.0 478.8,212.0 482.5,212.0 486.2,212.0 489.9,212.0 493.6,212.0 497.3,212.0 501.1,212.0 504.8,212.0 508.5,212.0 512.2,212.0 515.9,212.0 519.6,212.0 523.3,212.0 527.0,212.0 530.7,212.0 534.4,212.0 538.1,212.0 541.8,212.0 545.5,212.0 549.2,212.0 552.9,212.0 556.6,212.0 560.3,212.0 564.0,212.0 567.7,212.0 571.4,212.0 575.1,212.0 578.8,212.0 582.5,212.0 586.2,212.0 589.9,212.0 590.0,212.0"/><line class="limit" x1="64" x2="590" y1="23.4" y2="23.4"/><text x="610" y="26.4">Event limit</text><text class="ink" x="610" y="39.4">$2,500</text><circle class="f1" cx="600" cy="173.3" r="4"/><text x="610" y="177.3">Largest event</text><text class="ink" x="610" y="190.3">$500</text><circle class="f2" cx="600" cy="211.0" r="4"/><text x="610" y="215.0">Largest theme</text><text class="ink" x="610" y="228.0">$0</text><rect class="hit" x="64.0" y="14" width="1.9" height="198"><title>2026-12-13 00:00
+Largest event: $33
+Largest theme: $0</title></rect><rect class="hit" x="65.9" y="14" width="3.7" height="198"><title>2026-12-13 01:00
+Largest event: $33
+Largest theme: $0</title></rect><rect class="hit" x="69.6" y="14" width="3.7" height="198"><title>2026-12-13 02:00
+Largest event: $33
+Largest theme: $0</title></rect><rect class="hit" x="73.3" y="14" width="3.7" height="198"><title>2026-12-13 03:00
+Largest event: $33
+Largest theme: $0</title></rect><rect class="hit" x="77.0" y="14" width="3.7" height="198"><title>2026-12-13 04:00
+Largest event: $12
+Largest theme: $0</title></rect><rect class="hit" x="80.7" y="14" width="3.7" height="198"><title>2026-12-13 05:00
+Largest event: $15
+Largest theme: $0</title></rect><rect class="hit" x="84.4" y="14" width="3.7" height="198"><title>2026-12-13 06:00
+Largest event: $15
+Largest theme: $0</title></rect><rect class="hit" x="88.1" y="14" width="3.7" height="198"><title>2026-12-13 07:00
+Largest event: $15
+Largest theme: $0</title></rect><rect class="hit" x="91.8" y="14" width="3.7" height="198"><title>2026-12-13 08:00
+Largest event: $15
+Largest theme: $0</title></rect><rect class="hit" x="95.5" y="14" width="3.7" height="198"><title>2026-12-13 09:00
+Largest event: $158
+Largest theme: $0</title></rect><rect class="hit" x="99.2" y="14" width="3.7" height="198"><title>2026-12-13 10:00
+Largest event: $158
+Largest theme: $0</title></rect><rect class="hit" x="102.9" y="14" width="3.7" height="198"><title>2026-12-13 11:00
+Largest event: $158
+Largest theme: $0</title></rect><rect class="hit" x="106.6" y="14" width="3.7" height="198"><title>2026-12-13 12:00
+Largest event: $194
+Largest theme: $0</title></rect><rect class="hit" x="110.3" y="14" width="3.7" height="198"><title>2026-12-13 13:00
+Largest event: $194
+Largest theme: $0</title></rect><rect class="hit" x="114.0" y="14" width="3.7" height="198"><title>2026-12-13 14:00
+Largest event: $194
+Largest theme: $0</title></rect><rect class="hit" x="117.7" y="14" width="3.7" height="198"><title>2026-12-13 15:00
+Largest event: $182
+Largest theme: $0</title></rect><rect class="hit" x="121.4" y="14" width="3.7" height="198"><title>2026-12-13 16:00
+Largest event: $182
+Largest theme: $0</title></rect><rect class="hit" x="125.1" y="14" width="3.7" height="198"><title>2026-12-13 17:00
+Largest event: $383
+Largest theme: $0</title></rect><rect class="hit" x="128.8" y="14" width="3.7" height="198"><title>2026-12-13 18:00
+Largest event: $366
+Largest theme: $0</title></rect><rect class="hit" x="132.5" y="14" width="3.7" height="198"><title>2026-12-13 19:00
+Largest event: $623
+Largest theme: $0</title></rect><rect class="hit" x="136.2" y="14" width="3.7" height="198"><title>2026-12-13 20:00
+Largest event: $623
+Largest theme: $0</title></rect><rect class="hit" x="139.9" y="14" width="3.7" height="198"><title>2026-12-13 21:00
+Largest event: $616
+Largest theme: $0</title></rect><rect class="hit" x="143.6" y="14" width="3.7" height="198"><title>2026-12-13 22:00
+Largest event: $616
+Largest theme: $0</title></rect><rect class="hit" x="147.3" y="14" width="3.7" height="198"><title>2026-12-13 23:00
+Largest event: $616
+Largest theme: $0</title></rect><rect class="hit" x="151.0" y="14" width="3.7" height="198"><title>2026-12-14 00:00
+Largest event: $500
+Largest theme: $0</title></rect><rect class="hit" x="154.7" y="14" width="3.7" height="198"><title>2026-12-14 01:00
+Largest event: $500
+Largest theme: $0</title></rect><rect class="hit" x="158.4" y="14" width="3.7" height="198"><title>2026-12-14 02:00
+Largest event: $500
+Largest theme: $0</title></rect><rect class="hit" x="162.2" y="14" width="3.7" height="198"><title>2026-12-14 03:00
+Largest event: $500
+Largest theme: $0</title></rect><rect class="hit" x="165.9" y="14" width="3.7" height="198"><title>2026-12-14 04:00
+Largest event: $500
+Largest theme: $0</title></rect><rect class="hit" x="169.6" y="14" width="3.7" height="198"><title>2026-12-14 05:00
+Largest event: $500
+Largest theme: $0</title></rect><rect class="hit" x="173.3" y="14" width="3.7" height="198"><title>2026-12-14 06:00
+Largest event: $500
+Largest theme: $0</title></rect><rect class="hit" x="177.0" y="14" width="3.7" height="198"><title>2026-12-14 07:00
+Largest event: $500
+Largest theme: $0</title></rect><rect class="hit" x="180.7" y="14" width="3.7" height="198"><title>2026-12-14 08:00
+Largest event: $500
+Largest theme: $0</title></rect><rect class="hit" x="184.4" y="14" width="3.7" height="198"><title>2026-12-14 09:00
+Largest event: $500
+Largest theme: $0</title></rect><rect class="hit" x="188.1" y="14" width="3.7" height="198"><title>2026-12-14 10:00
+Largest event: $500
+Largest theme: $0</title></rect><rect class="hit" x="191.8" y="14" width="3.7" height="198"><title>2026-12-14 11:00
+Largest event: $500
+Largest theme: $0</title></rect><rect class="hit" x="195.5" y="14" width="3.7" height="198"><title>2026-12-14 12:00
+Largest event: $500
+Largest theme: $0</title></rect><rect class="hit" x="199.2" y="14" width="3.7" height="198"><title>2026-12-14 13:00
+Largest event: $500
+Largest theme: $0</title></rect><rect class="hit" x="202.9" y="14" width="3.7" height="198"><title>2026-12-14 14:00
+Largest event: $500
+Largest theme: $0</title></rect><rect class="hit" x="206.6" y="14" width="3.7" height="198"><title>2026-12-14 15:00
+Largest event: $500
+Largest theme: $0</title></rect><rect class="hit" x="210.3" y="14" width="3.7" height="198"><title>2026-12-14 16:00
+Largest event: $500
+Largest theme: $0</title></rect><rect class="hit" x="214.0" y="14" width="3.7" height="198"><title>2026-12-14 17:00
+Largest event: $500
+Largest theme: $0</title></rect><rect class="hit" x="217.7" y="14" width="3.7" height="198"><title>2026-12-14 18:00
+Largest event: $500
+Largest theme: $0</title></rect><rect class="hit" x="221.4" y="14" width="3.7" height="198"><title>2026-12-14 19:00
+Largest event: $500
+Largest theme: $0</title></rect><rect class="hit" x="225.1" y="14" width="3.7" height="198"><title>2026-12-14 20:00
+Largest event: $500
+Largest theme: $0</title></rect><rect class="hit" x="228.8" y="14" width="3.7" height="198"><title>2026-12-14 21:00
+Largest event: $500
+Largest theme: $0</title></rect><rect class="hit" x="232.5" y="14" width="3.7" height="198"><title>2026-12-14 22:00
+Largest event: $500
+Largest theme: $0</title></rect><rect class="hit" x="236.2" y="14" width="3.7" height="198"><title>2026-12-14 23:00
+Largest event: $500
+Largest theme: $0</title></rect><rect class="hit" x="239.9" y="14" width="3.7" height="198"><title>2026-12-15 00:00
+Largest event: $500
+Largest theme: $0</title></rect><rect class="hit" x="243.6" y="14" width="3.7" height="198"><title>2026-12-15 01:00
+Largest event: $500
+Largest theme: $0</title></rect><rect class="hit" x="247.3" y="14" width="3.7" height="198"><title>2026-12-15 02:00
+Largest event: $500
+Largest theme: $0</title></rect><rect class="hit" x="251.0" y="14" width="3.7" height="198"><title>2026-12-15 03:00
+Largest event: $500
+Largest theme: $0</title></rect><rect class="hit" x="254.7" y="14" width="3.7" height="198"><title>2026-12-15 04:00
+Largest event: $500
+Largest theme: $0</title></rect><rect class="hit" x="258.5" y="14" width="3.7" height="198"><title>2026-12-15 05:00
+Largest event: $500
+Largest theme: $0</title></rect><rect class="hit" x="262.2" y="14" width="3.7" height="198"><title>2026-12-15 06:00
+Largest event: $500
+Largest theme: $0</title></rect><rect class="hit" x="265.9" y="14" width="3.7" height="198"><title>2026-12-15 07:00
+Largest event: $500
+Largest theme: $0</title></rect><rect class="hit" x="269.6" y="14" width="3.7" height="198"><title>2026-12-15 08:00
+Largest event: $500
+Largest theme: $0</title></rect><rect class="hit" x="273.3" y="14" width="3.7" height="198"><title>2026-12-15 09:00
+Largest event: $500
+Largest theme: $0</title></rect><rect class="hit" x="277.0" y="14" width="3.7" height="198"><title>2026-12-15 10:00
+Largest event: $500
+Largest theme: $0</title></rect><rect class="hit" x="280.7" y="14" width="3.7" height="198"><title>2026-12-15 11:00
+Largest event: $542
+Largest theme: $0</title></rect><rect class="hit" x="284.4" y="14" width="3.7" height="198"><title>2026-12-15 12:00
+Largest event: $542
+Largest theme: $0</title></rect><rect class="hit" x="288.1" y="14" width="3.7" height="198"><title>2026-12-15 13:00
+Largest event: $542
+Largest theme: $0</title></rect><rect class="hit" x="291.8" y="14" width="3.7" height="198"><title>2026-12-15 14:00
+Largest event: $542
+Largest theme: $0</title></rect><rect class="hit" x="295.5" y="14" width="3.7" height="198"><title>2026-12-15 15:00
+Largest event: $542
+Largest theme: $0</title></rect><rect class="hit" x="299.2" y="14" width="3.7" height="198"><title>2026-12-15 16:00
+Largest event: $542
+Largest theme: $0</title></rect><rect class="hit" x="302.9" y="14" width="3.7" height="198"><title>2026-12-15 17:00
+Largest event: $542
+Largest theme: $0</title></rect><rect class="hit" x="306.6" y="14" width="3.7" height="198"><title>2026-12-15 18:00
+Largest event: $542
+Largest theme: $0</title></rect><rect class="hit" x="310.3" y="14" width="3.7" height="198"><title>2026-12-15 19:00
+Largest event: $542
+Largest theme: $0</title></rect><rect class="hit" x="314.0" y="14" width="3.7" height="198"><title>2026-12-15 20:00
+Largest event: $667
+Largest theme: $0</title></rect><rect class="hit" x="317.7" y="14" width="3.7" height="198"><title>2026-12-15 21:00
+Largest event: $665
+Largest theme: $0</title></rect><rect class="hit" x="321.4" y="14" width="3.7" height="198"><title>2026-12-15 22:00
+Largest event: $665
+Largest theme: $0</title></rect><rect class="hit" x="325.1" y="14" width="3.7" height="198"><title>2026-12-15 23:00
+Largest event: $500
+Largest theme: $0</title></rect><rect class="hit" x="328.8" y="14" width="3.7" height="198"><title>2026-12-16 00:00
+Largest event: $572
+Largest theme: $0</title></rect><rect class="hit" x="332.5" y="14" width="3.7" height="198"><title>2026-12-16 01:00
+Largest event: $601
+Largest theme: $0</title></rect><rect class="hit" x="336.2" y="14" width="3.7" height="198"><title>2026-12-16 02:00
+Largest event: $601
+Largest theme: $0</title></rect><rect class="hit" x="339.9" y="14" width="3.7" height="198"><title>2026-12-16 03:00
+Largest event: $601
+Largest theme: $0</title></rect><rect class="hit" x="343.6" y="14" width="3.7" height="198"><title>2026-12-16 04:00
+Largest event: $601
+Largest theme: $0</title></rect><rect class="hit" x="347.3" y="14" width="3.7" height="198"><title>2026-12-16 05:00
+Largest event: $601
+Largest theme: $0</title></rect><rect class="hit" x="351.0" y="14" width="3.7" height="198"><title>2026-12-16 06:00
+Largest event: $601
+Largest theme: $0</title></rect><rect class="hit" x="354.7" y="14" width="3.7" height="198"><title>2026-12-16 07:00
+Largest event: $572
+Largest theme: $0</title></rect><rect class="hit" x="358.5" y="14" width="3.7" height="198"><title>2026-12-16 08:00
+Largest event: $617
+Largest theme: $0</title></rect><rect class="hit" x="362.2" y="14" width="3.7" height="198"><title>2026-12-16 09:00
+Largest event: $749
+Largest theme: $0</title></rect><rect class="hit" x="365.9" y="14" width="3.7" height="198"><title>2026-12-16 10:00
+Largest event: $749
+Largest theme: $0</title></rect><rect class="hit" x="369.6" y="14" width="3.7" height="198"><title>2026-12-16 11:00
+Largest event: $749
+Largest theme: $0</title></rect><rect class="hit" x="373.3" y="14" width="3.7" height="198"><title>2026-12-16 12:00
+Largest event: $749
+Largest theme: $0</title></rect><rect class="hit" x="377.0" y="14" width="3.7" height="198"><title>2026-12-16 13:00
+Largest event: $749
+Largest theme: $0</title></rect><rect class="hit" x="380.7" y="14" width="3.7" height="198"><title>2026-12-16 14:00
+Largest event: $749
+Largest theme: $0</title></rect><rect class="hit" x="384.4" y="14" width="3.7" height="198"><title>2026-12-16 15:00
+Largest event: $500
+Largest theme: $0</title></rect><rect class="hit" x="388.1" y="14" width="3.7" height="198"><title>2026-12-16 16:00
+Largest event: $500
+Largest theme: $0</title></rect><rect class="hit" x="391.8" y="14" width="3.7" height="198"><title>2026-12-16 17:00
+Largest event: $500
+Largest theme: $0</title></rect><rect class="hit" x="395.5" y="14" width="3.7" height="198"><title>2026-12-16 18:00
+Largest event: $500
+Largest theme: $0</title></rect><rect class="hit" x="399.2" y="14" width="3.7" height="198"><title>2026-12-16 19:00
+Largest event: $500
+Largest theme: $0</title></rect><rect class="hit" x="402.9" y="14" width="3.7" height="198"><title>2026-12-16 20:00
+Largest event: $500
+Largest theme: $0</title></rect><rect class="hit" x="406.6" y="14" width="3.7" height="198"><title>2026-12-16 21:00
+Largest event: $500
+Largest theme: $0</title></rect><rect class="hit" x="410.3" y="14" width="3.7" height="198"><title>2026-12-16 22:00
+Largest event: $500
+Largest theme: $0</title></rect><rect class="hit" x="414.0" y="14" width="3.7" height="198"><title>2026-12-16 23:00
+Largest event: $500
+Largest theme: $0</title></rect><rect class="hit" x="417.7" y="14" width="3.7" height="198"><title>2026-12-17 00:00
+Largest event: $500
+Largest theme: $0</title></rect><rect class="hit" x="421.4" y="14" width="3.7" height="198"><title>2026-12-17 01:00
+Largest event: $500
+Largest theme: $0</title></rect><rect class="hit" x="425.1" y="14" width="3.7" height="198"><title>2026-12-17 02:00
+Largest event: $500
+Largest theme: $0</title></rect><rect class="hit" x="428.8" y="14" width="3.7" height="198"><title>2026-12-17 03:00
+Largest event: $500
+Largest theme: $0</title></rect><rect class="hit" x="432.5" y="14" width="3.7" height="198"><title>2026-12-17 04:00
+Largest event: $500
+Largest theme: $0</title></rect><rect class="hit" x="436.2" y="14" width="3.7" height="198"><title>2026-12-17 05:00
+Largest event: $500
+Largest theme: $0</title></rect><rect class="hit" x="439.9" y="14" width="3.7" height="198"><title>2026-12-17 06:00
+Largest event: $500
+Largest theme: $0</title></rect><rect class="hit" x="443.6" y="14" width="3.7" height="198"><title>2026-12-17 07:00
+Largest event: $500
+Largest theme: $0</title></rect><rect class="hit" x="447.3" y="14" width="3.7" height="198"><title>2026-12-17 08:00
+Largest event: $500
+Largest theme: $0</title></rect><rect class="hit" x="451.0" y="14" width="3.7" height="198"><title>2026-12-17 09:00
+Largest event: $500
+Largest theme: $0</title></rect><rect class="hit" x="454.8" y="14" width="3.7" height="198"><title>2026-12-17 10:00
+Largest event: $500
+Largest theme: $0</title></rect><rect class="hit" x="458.5" y="14" width="3.7" height="198"><title>2026-12-17 11:00
+Largest event: $500
+Largest theme: $0</title></rect><rect class="hit" x="462.2" y="14" width="3.7" height="198"><title>2026-12-17 12:00
+Largest event: $500
+Largest theme: $0</title></rect><rect class="hit" x="465.9" y="14" width="3.7" height="198"><title>2026-12-17 13:00
+Largest event: $500
+Largest theme: $0</title></rect><rect class="hit" x="469.6" y="14" width="3.7" height="198"><title>2026-12-17 14:00
+Largest event: $500
+Largest theme: $0</title></rect><rect class="hit" x="473.3" y="14" width="3.7" height="198"><title>2026-12-17 15:00
+Largest event: $500
+Largest theme: $0</title></rect><rect class="hit" x="477.0" y="14" width="3.7" height="198"><title>2026-12-17 16:00
+Largest event: $500
+Largest theme: $0</title></rect><rect class="hit" x="480.7" y="14" width="3.7" height="198"><title>2026-12-17 17:00
+Largest event: $500
+Largest theme: $0</title></rect><rect class="hit" x="484.4" y="14" width="3.7" height="198"><title>2026-12-17 18:00
+Largest event: $500
+Largest theme: $0</title></rect><rect class="hit" x="488.1" y="14" width="3.7" height="198"><title>2026-12-17 19:00
+Largest event: $500
+Largest theme: $0</title></rect><rect class="hit" x="491.8" y="14" width="3.7" height="198"><title>2026-12-17 20:00
+Largest event: $500
+Largest theme: $0</title></rect><rect class="hit" x="495.5" y="14" width="3.7" height="198"><title>2026-12-17 21:00
+Largest event: $500
+Largest theme: $0</title></rect><rect class="hit" x="499.2" y="14" width="3.7" height="198"><title>2026-12-17 22:00
+Largest event: $500
+Largest theme: $0</title></rect><rect class="hit" x="502.9" y="14" width="3.7" height="198"><title>2026-12-17 23:00
+Largest event: $500
+Largest theme: $0</title></rect><rect class="hit" x="506.6" y="14" width="3.7" height="198"><title>2026-12-18 00:00
+Largest event: $500
+Largest theme: $0</title></rect><rect class="hit" x="510.3" y="14" width="3.7" height="198"><title>2026-12-18 01:00
+Largest event: $500
+Largest theme: $0</title></rect><rect class="hit" x="514.0" y="14" width="3.7" height="198"><title>2026-12-18 02:00
+Largest event: $500
+Largest theme: $0</title></rect><rect class="hit" x="517.7" y="14" width="3.7" height="198"><title>2026-12-18 03:00
+Largest event: $500
+Largest theme: $0</title></rect><rect class="hit" x="521.4" y="14" width="3.7" height="198"><title>2026-12-18 04:00
+Largest event: $500
+Largest theme: $0</title></rect><rect class="hit" x="525.1" y="14" width="3.7" height="198"><title>2026-12-18 05:00
+Largest event: $500
+Largest theme: $0</title></rect><rect class="hit" x="528.8" y="14" width="3.7" height="198"><title>2026-12-18 06:00
+Largest event: $500
+Largest theme: $0</title></rect><rect class="hit" x="532.5" y="14" width="3.7" height="198"><title>2026-12-18 07:00
+Largest event: $500
+Largest theme: $0</title></rect><rect class="hit" x="536.2" y="14" width="3.7" height="198"><title>2026-12-18 08:00
+Largest event: $500
+Largest theme: $0</title></rect><rect class="hit" x="539.9" y="14" width="3.7" height="198"><title>2026-12-18 09:00
+Largest event: $500
+Largest theme: $0</title></rect><rect class="hit" x="543.6" y="14" width="3.7" height="198"><title>2026-12-18 10:00
+Largest event: $500
+Largest theme: $0</title></rect><rect class="hit" x="547.3" y="14" width="3.7" height="198"><title>2026-12-18 11:00
+Largest event: $500
+Largest theme: $0</title></rect><rect class="hit" x="551.1" y="14" width="3.7" height="198"><title>2026-12-18 12:00
+Largest event: $500
+Largest theme: $0</title></rect><rect class="hit" x="554.8" y="14" width="3.7" height="198"><title>2026-12-18 13:00
+Largest event: $500
+Largest theme: $0</title></rect><rect class="hit" x="558.5" y="14" width="3.7" height="198"><title>2026-12-18 14:00
+Largest event: $500
+Largest theme: $0</title></rect><rect class="hit" x="562.2" y="14" width="3.7" height="198"><title>2026-12-18 15:00
+Largest event: $500
+Largest theme: $0</title></rect><rect class="hit" x="565.9" y="14" width="3.7" height="198"><title>2026-12-18 16:00
+Largest event: $500
+Largest theme: $0</title></rect><rect class="hit" x="569.6" y="14" width="3.7" height="198"><title>2026-12-18 17:00
+Largest event: $500
+Largest theme: $0</title></rect><rect class="hit" x="573.3" y="14" width="3.7" height="198"><title>2026-12-18 18:00
+Largest event: $500
+Largest theme: $0</title></rect><rect class="hit" x="577.0" y="14" width="3.7" height="198"><title>2026-12-18 19:00
+Largest event: $500
+Largest theme: $0</title></rect><rect class="hit" x="580.7" y="14" width="3.7" height="198"><title>2026-12-18 20:00
+Largest event: $500
+Largest theme: $0</title></rect><rect class="hit" x="584.4" y="14" width="3.7" height="198"><title>2026-12-18 21:00
+Largest event: $500
+Largest theme: $0</title></rect><rect class="hit" x="588.1" y="14" width="1.9" height="198"><title>2026-12-18 22:00
+Largest event: $500
+Largest theme: $0</title></rect><rect class="hit" x="590.0" y="14" width="1.0" height="198"><title>2026-12-18 22:00
+Largest event: $500
+Largest theme: $0</title></rect></svg></div><figcaption>Data: <a href="dune_event_exposure.csv">dune_event_exposure.csv</a></figcaption></figure><figure data-csv="dune_shortfall.csv"><h3>Average portfolio loss in the worst 1% of simulated outcomes</h3><div class="scroll"><svg viewBox="0 0 720 240" role="img" aria-label="Average portfolio loss in the worst 1% of simulated outcomes"><line class="grid" x1="64" x2="590" y1="212.0" y2="212.0"/><text x="56" y="216.0" text-anchor="end">$0</text><line class="grid" x1="64" x2="590" y1="136.6" y2="136.6"/><text x="56" y="140.6" text-anchor="end">$2,000</text><line class="grid" x1="64" x2="590" y1="61.1" y2="61.1"/><text x="56" y="65.1" text-anchor="end">$4,000</text><text x="64.0" y="232" text-anchor="start">12 Dec 22:58</text><text x="239.3" y="232" text-anchor="middle">14 Dec 22:39</text><text x="414.7" y="232" text-anchor="middle">16 Dec 22:20</text><text x="590.0" y="232" text-anchor="end">18 Dec 22:00</text><polyline class="s1" points="64.0,212.0 64.1,212.0 66.8,210.8 67.8,210.8 71.4,210.8 75.1,210.8 77.9,210.3 78.8,210.3 80.8,211.6 82.5,211.6 83.4,211.0 86.1,211.0 89.6,211.0 89.8,211.0 93.5,211.0 96.7,211.0 97.2,211.0 99.9,210.4 99.9,209.6 99.9,209.4 99.9,209.1 99.9,206.7 99.9,206.5 99.9,206.4 99.9,205.6 99.9,205.6 99.9,205.3 100.0,205.1 100.8,205.1 101.3,205.5 104.5,205.5 105.5,204.4 108.2,204.4 111.0,199.2 111.9,199.2 115.6,199.2 116.4,199.0 116.5,199.0 119.2,199.0 121.9,202.2 122.9,202.2 124.8,202.0 126.6,202.0 127.4,201.6 127.6,201.4 127.7,201.8 127.9,201.8 128.5,201.9 128.7,201.8 130.3,201.8 132.3,203.0 133.0,205.2 133.0,205.6 133.0,203.6 133.0,194.2 133.9,194.2 134.9,193.9 135.7,194.0 135.7,184.3 135.8,180.0 136.1,180.0 136.1,179.9 136.9,179.9 136.9,176.8 137.6,176.8 138.5,178.2 138.5,179.8 139.6,180.4 140.7,179.9 141.3,168.2 141.3,168.2 144.0,166.5 144.2,173.6 145.0,173.6 146.0,173.9 146.0,172.3 146.1,172.1 148.7,172.1 148.9,172.6 149.0,172.6 149.5,172.5 149.6,172.5 149.6,173.2 149.6,173.3 149.7,172.7 149.7,172.7 149.7,173.2 150.7,173.2 151.2,172.5 151.7,172.5 151.7,172.5 152.3,172.5 152.6,177.2 153.4,195.1 153.4,195.1 153.9,195.1 153.9,195.2 154.0,195.0 155.1,195.7 156.0,195.7 158.6,190.0 159.7,190.0 159.9,190.5 159.9,190.5 163.2,190.4 163.4,190.4 167.0,190.4 168.8,190.4 170.7,190.4 173.7,190.4 173.7,190.4 174.4,190.4 178.1,190.4 181.8,190.4 181.9,190.6 185.3,187.3 185.4,187.1 185.4,187.1 188.2,186.9 189.1,186.9 192.8,186.9 196.4,188.3 196.5,188.3 196.5,184.8 197.4,183.5 197.4,183.5 200.1,183.5 201.9,182.9 203.8,182.9 207.4,173.3 207.4,174.5 207.5,174.5 209.6,174.5 210.2,173.8 210.3,173.8 211.2,173.8 212.9,176.5 213.0,176.2 213.0,176.2 214.8,176.2 218.4,172.8 218.4,172.9 218.4,172.1 218.5,172.1 219.6,172.4 220.7,172.4 220.8,172.4 222.2,172.4 224.0,170.6 224.5,170.6 225.9,170.6 226.8,170.5 227.7,169.9 227.7,168.4 228.0,167.2 228.0,167.7 228.1,167.7 229.6,168.4 229.6,168.4 229.6,168.4 231.3,168.4 231.6,168.4 232.8,167.2 233.2,167.2 233.8,182.0 233.8,182.5 236.9,182.5 237.4,183.3 237.7,189.5 237.8,189.5 237.8,189.8 237.8,189.8 237.8,189.7 238.1,189.7 238.1,189.2 238.1,189.0 238.2,189.0 238.2,188.9 240.0,188.9 240.0,189.3 240.5,189.3 240.5,189.3 240.6,189.3 243.2,189.3 243.3,187.7 244.3,187.7 246.0,187.9 247.9,187.9 248.8,187.8 249.7,187.8 251.4,187.8 251.6,187.8 251.7,187.9 251.8,186.5 251.8,186.5 251.9,186.6 252.7,185.0 253.5,184.9 253.7,183.7 254.3,183.9 254.3,183.9 254.4,183.9 254.7,183.9 254.7,183.8 255.1,183.8 255.1,183.8 255.3,183.8 255.6,183.8 255.7,183.8 256.5,183.8 256.5,183.8 257.1,181.1 257.8,181.1 257.9,181.1 258.0,181.0 259.0,181.0 259.0,181.1 259.3,180.8 260.2,186.6 260.5,186.2 260.5,186.5 262.6,179.0 262.7,179.0 265.6,179.3 266.3,179.3 270.0,179.3 273.6,179.4 273.6,180.2 273.7,180.2 276.4,179.9 277.4,179.9 281.0,179.9 281.2,175.3 281.8,175.1 281.9,175.2 284.6,171.0 284.7,171.0 288.4,171.0 288.7,167.2 289.9,167.1 289.9,166.4 289.9,166.5 290.1,163.2 290.1,160.3 290.2,157.1 290.2,157.4 290.2,154.7 291.1,167.2 292.1,167.2 295.0,168.0 295.7,168.2 295.7,168.3 295.8,168.3 298.1,163.8 298.3,163.8 298.4,164.1 299.4,164.1 303.1,164.1 306.1,165.2 306.8,165.2 308.0,176.2 308.0,172.0 310.5,172.0 314.1,172.0 315.9,171.8 316.3,168.6 316.4,168.7 317.6,169.1 317.7,167.9 317.7,167.9 317.8,167.9 319.3,169.8 319.6,170.0 321.5,170.0 325.0,181.2 325.2,181.2 326.9,184.1 326.9,173.6 326.9,188.0 327.0,189.1 327.0,189.0 327.0,189.1 327.0,189.0 327.0,188.9 327.0,188.9 327.0,189.4 327.0,190.3 327.3,189.9 327.7,189.9 328.6,176.6 328.8,162.3 328.8,162.3 330.1,160.7 331.5,159.7 331.5,159.2 332.5,159.1 334.2,158.9 336.2,158.9 339.9,158.9 343.6,158.9 346.3,157.2 346.9,156.3 347.2,156.3 350.9,156.3 353.2,154.3 353.2,152.9 353.5,152.1 353.5,152.1 353.5,152.1 353.5,152.1 353.5,152.2 353.5,152.2 354.6,152.2 357.5,153.3 358.3,153.3 359.0,153.4 359.0,153.1 359.0,153.0 359.0,154.6 359.1,150.3 361.9,150.3 364.5,145.4 365.6,145.4 369.3,145.4 370.1,142.2 370.2,142.2 373.0,142.2 375.5,142.2 375.5,141.9 376.7,141.9 380.3,141.9 381.1,141.9 381.4,141.1 383.7,140.8 383.8,140.8 384.0,140.8 386.9,152.5 387.7,152.5 389.4,152.4 390.0,151.0 391.4,151.0 391.7,148.4 391.7,148.5 392.1,148.2 395.0,148.2 397.4,148.0 397.6,147.7 397.6,147.7 398.7,147.7 400.7,147.5 402.2,147.7 402.4,147.7 405.2,156.3 405.8,156.2 405.8,156.0 405.9,153.3 406.1,153.3 408.0,153.2 408.0,153.6 408.1,153.6 408.6,153.1 409.8,153.1 413.0,153.7 413.4,153.7 413.5,153.5 414.2,153.4 415.0,153.3 415.0,153.3 415.0,153.4 415.2,153.1 415.3,153.1 415.4,153.0 415.4,153.0 415.5,152.7 416.3,157.2 416.5,158.1 416.9,158.1 416.9,158.1 417.1,158.1 418.3,156.7 418.8,156.7 419.7,156.7 420.8,156.7 422.4,156.7 424.5,156.7 425.2,158.5 428.0,158.3 428.0,154.8 428.1,154.8 429.9,154.4 430.5,154.4 430.9,154.9 431.6,154.2 431.8,154.2 431.9,154.2 432.9,157.5 433.7,157.4 433.8,158.2 434.2,158.3 434.5,158.3 434.5,157.9 434.5,157.9 435.5,157.9 436.2,157.8 436.7,157.4 436.7,157.4 437.5,158.7 439.0,157.9 439.2,157.9 439.7,157.5 440.9,157.6 442.8,157.6 446.5,157.6 450.2,157.6 450.8,157.6 453.9,157.6 457.6,157.6 458.3,157.5 461.2,157.5 462.1,157.5 464.9,157.5 468.2,157.3 468.6,157.3 469.3,152.0 472.3,152.0 475.9,152.0 477.6,152.0 479.6,152.0 483.1,152.6 483.3,152.6 487.0,152.6 488.5,152.4 489.1,152.8 490.7,152.8 491.3,152.6 494.0,151.9 494.1,151.9 494.1,151.9 494.1,151.9 494.3,151.9 497.9,151.7 497.9,151.7 498.0,151.7 499.7,150.9 500.0,150.9 500.0,148.7 501.7,148.7 503.3,149.1 503.4,149.8 503.4,150.2 505.4,150.2 506.3,151.2 506.3,158.1 509.0,158.3 512.7,158.3 516.4,158.3 519.5,158.2 519.5,158.2 519.5,158.0 519.6,157.9 519.6,157.9 519.7,158.7 519.8,158.7 520.1,159.4 520.1,159.4 523.7,159.4 526.6,159.2 526.6,159.6 527.4,159.6 531.1,159.6 534.8,159.6 538.5,159.6 542.1,159.6 545.8,159.6 549.5,159.6 553.2,159.6 556.8,159.6 560.5,159.6 564.2,159.6 567.9,159.6 571.6,159.6 575.2,159.6 578.9,159.6 582.6,159.6 586.3,159.6 589.9,159.6 590.0,159.6"/><polyline class="s2" points="64.0,212.0 64.1,212.0 66.8,210.8 67.8,210.8 71.4,210.8 75.1,210.8 77.9,210.3 78.8,210.3 80.8,211.6 82.5,211.6 83.4,211.0 86.1,211.0 89.6,211.0 89.8,211.0 93.5,211.0 96.7,211.0 97.2,211.0 99.9,210.4 99.9,209.6 99.9,209.4 99.9,209.1 99.9,206.7 99.9,206.5 99.9,206.4 99.9,205.6 99.9,205.5 99.9,205.3 100.0,205.1 100.8,205.1 101.3,205.5 104.5,205.5 105.5,204.4 108.2,204.4 111.0,199.1 111.9,199.1 115.6,199.1 116.4,198.9 116.5,198.9 119.2,198.9 121.9,202.1 122.9,202.1 124.8,202.0 126.6,202.0 127.4,201.6 127.6,201.6 127.7,202.1 127.9,202.1 128.5,202.2 128.7,202.2 130.3,202.2 132.3,203.0 133.0,204.5 133.0,204.0 133.0,202.8 133.0,193.7 133.9,193.7 134.9,193.7 135.7,193.7 135.7,182.6 135.8,180.0 136.1,180.0 136.1,180.0 136.9,179.9 136.9,176.8 137.6,176.8 138.5,180.4 138.5,181.6 139.6,181.6 140.7,180.9 141.3,168.6 141.3,168.6 144.0,167.3 144.2,173.9 145.0,173.9 146.0,174.1 146.0,172.6 146.1,172.6 148.7,172.6 148.9,172.1 149.0,172.1 149.5,172.7 149.6,172.6 149.6,173.1 149.6,173.4 149.7,172.7 149.7,172.7 149.7,172.9 150.7,172.9 151.2,172.4 151.7,172.3 151.7,172.3 152.3,172.3 152.6,176.8 153.4,195.3 153.4,195.3 153.9,195.2 153.9,195.2 154.0,194.9 155.1,195.6 156.0,195.6 158.6,189.4 159.7,189.4 159.9,190.2 159.9,190.4 163.2,190.4 163.4,190.4 167.0,190.4 168.8,190.4 170.7,190.4 173.7,190.5 173.7,190.6 174.4,190.6 178.1,190.6 181.8,190.6 181.9,190.7 185.3,186.8 185.4,185.9 185.4,185.9 188.2,185.9 189.1,185.9 192.8,185.9 196.4,188.8 196.5,188.8 196.5,185.6 197.4,184.5 197.4,184.4 200.1,184.4 201.9,184.3 203.8,184.3 207.4,173.5 207.4,176.0 207.5,176.0 209.6,176.2 210.2,175.1 210.3,175.1 211.2,175.1 212.9,176.7 213.0,175.8 213.0,176.3 214.8,176.3 218.4,172.0 218.4,172.5 218.4,171.7 218.5,171.7 219.6,172.3 220.7,172.3 220.8,172.3 222.2,172.3 224.0,170.4 224.5,170.4 225.9,170.4 226.8,170.1 227.7,169.7 227.7,168.9 228.0,168.0 228.0,168.0 228.1,168.0 229.6,168.6 229.6,168.6 229.6,168.6 231.3,168.6 231.6,168.2 232.8,167.0 233.2,167.0 233.8,182.2 233.8,183.1 236.9,183.1 237.4,183.6 237.7,189.3 237.8,189.3 237.8,189.8 237.8,189.8 237.8,189.8 238.1,189.8 238.1,189.1 238.1,188.7 238.2,188.6 238.2,188.6 240.0,189.1 240.0,189.3 240.5,189.3 240.5,189.1 240.6,189.1 243.2,189.2 243.3,188.6 244.3,188.6 246.0,188.3 247.9,188.3 248.8,188.3 249.7,188.3 251.4,188.3 251.6,188.3 251.7,188.2 251.8,186.6 251.8,186.6 251.9,186.7 252.7,184.9 253.5,184.9 253.7,183.9 254.3,183.7 254.3,183.7 254.4,183.7 254.7,183.7 254.7,183.8 255.1,183.8 255.1,183.8 255.3,183.8 255.6,183.8 255.7,183.6 256.5,183.6 256.5,183.6 257.1,181.5 257.8,181.5 257.9,181.0 258.0,180.9 259.0,180.9 259.0,181.0 259.3,180.8 260.2,187.2 260.5,187.0 260.5,186.8 262.6,180.3 262.7,180.3 265.6,180.1 266.3,180.1 270.0,180.1 273.6,179.0 273.6,179.9 273.7,179.9 276.4,180.4 277.4,180.4 281.0,180.4 281.2,174.4 281.8,174.3 281.9,174.9 284.6,171.3 284.7,171.3 288.4,171.3 288.7,166.9 289.9,166.8 289.9,165.0 289.9,166.6 290.1,163.2 290.1,160.9 290.2,157.7 290.2,157.4 290.2,153.8 291.1,166.9 292.1,166.9 295.0,167.7 295.7,167.5 295.7,167.5 295.8,167.5 298.1,164.2 298.3,164.2 298.4,165.3 299.4,165.3 303.1,165.3 306.1,166.7 306.8,166.7 308.0,176.5 308.0,173.2 310.5,173.2 314.1,173.2 315.9,172.8 316.3,169.6 316.4,169.7 317.6,169.0 317.7,168.0 317.7,168.1 317.8,168.1 319.3,170.9 319.6,170.4 321.5,170.4 325.0,182.0 325.2,182.0 326.9,184.0 326.9,172.8 326.9,188.0 327.0,189.1 327.0,189.0 327.0,189.1 327.0,189.0 327.0,188.8 327.0,188.7 327.0,189.3 327.0,190.2 327.3,189.8 327.7,189.8 328.6,176.3 328.8,162.5 328.8,162.5 330.1,159.1 331.5,158.4 331.5,160.3 332.5,160.3 334.2,160.4 336.2,160.4 339.9,160.4 343.6,160.4 346.3,159.8 346.9,159.5 347.2,159.5 350.9,159.5 353.2,155.8 353.2,155.3 353.5,154.7 353.5,154.7 353.5,154.7 353.5,154.6 353.5,154.5 353.5,154.5 354.6,154.5 357.5,154.3 358.3,154.3 359.0,154.8 359.0,154.5 359.0,153.4 359.0,154.0 359.1,149.6 361.9,149.6 364.5,145.1 365.6,145.1 369.3,145.1 370.1,142.0 370.2,142.2 373.0,142.2 375.5,142.2 375.5,140.6 376.7,140.6 380.3,140.6 381.1,140.3 381.4,139.5 383.7,138.7 383.8,140.3 384.0,140.3 386.9,151.4 387.7,151.4 389.4,151.3 390.0,149.9 391.4,149.9 391.7,147.3 391.7,150.4 392.1,147.3 395.0,147.3 397.4,147.1 397.6,148.2 397.6,148.4 398.7,148.4 400.7,147.8 402.2,148.2 402.4,148.2 405.2,156.6 405.8,156.2 405.8,156.3 405.9,152.2 406.1,152.2 408.0,152.2 408.0,153.4 408.1,153.4 408.6,153.1 409.8,153.1 413.0,152.3 413.4,152.3 413.5,152.2 414.2,152.5 415.0,152.4 415.0,152.4 415.0,152.2 415.2,152.0 415.3,153.4 415.4,153.4 415.4,153.4 415.5,153.1 416.3,157.3 416.5,158.1 416.9,158.0 416.9,157.0 417.1,157.0 418.3,155.6 418.8,155.6 419.7,156.5 420.8,156.6 422.4,156.5 424.5,156.5 425.2,158.3 428.0,158.3 428.0,154.8 428.1,154.8 429.9,154.2 430.5,156.3 430.9,153.8 431.6,153.3 431.8,153.3 431.9,153.5 432.9,157.0 433.7,156.9 433.8,158.5 434.2,158.4 434.5,158.4 434.5,158.1 434.5,158.1 435.5,158.1 436.2,158.7 436.7,158.3 436.7,158.2 437.5,160.1 439.0,157.9 439.2,157.9 439.7,157.0 440.9,157.3 442.8,157.3 446.5,157.3 450.2,157.3 450.8,159.6 453.9,159.6 457.6,159.6 458.3,159.8 461.2,159.8 462.1,159.8 464.9,159.8 468.2,159.6 468.6,159.6 469.3,154.2 472.3,154.2 475.9,154.2 477.6,153.7 479.6,153.7 483.1,153.5 483.3,153.5 487.0,153.5 488.5,153.9 489.1,154.3 490.7,154.3 491.3,154.7 494.0,154.5 494.1,154.5 494.1,154.5 494.1,154.5 494.3,154.5 497.9,153.6 497.9,153.3 498.0,153.3 499.7,152.8 500.0,152.8 500.0,149.5 501.7,149.5 503.3,149.7 503.4,149.7 503.4,151.1 505.4,151.1 506.3,153.0 506.3,161.4 509.0,161.4 512.7,161.4 516.4,161.4 519.5,161.3 519.5,161.3 519.5,161.2 519.6,156.9 519.6,160.3 519.7,161.3 519.8,161.1 520.1,159.7 520.1,159.7 523.7,159.7 526.6,159.5 526.6,160.3 527.4,160.3 531.1,160.3 534.8,160.3 538.5,160.3 542.1,160.3 545.8,160.3 549.5,160.3 553.2,160.3 556.8,160.3 560.5,160.3 564.2,160.3 567.9,160.3 571.6,160.3 575.2,160.3 578.9,160.3 582.6,160.3 586.3,160.3 589.9,160.3 590.0,160.3"/><line class="limit" x1="64" x2="590" y1="23.4" y2="23.4"/><text x="610" y="26.4">Limit</text><text class="ink" x="610" y="39.4">$5,000</text><circle class="f1" cx="600" cy="158.6" r="4"/><text x="610" y="162.6">Our correlations</text><text class="ink" x="610" y="175.6">$1,389</text><circle class="f2" cx="600" cy="186.6" r="4"/><text x="610" y="190.6">No correlation</text><text class="ink" x="610" y="203.6">$1,370</text><rect class="hit" x="64.0" y="14" width="1.4" height="198"><title>2026-12-12 22:58
+Our correlations: $0
+No correlation: $0</title></rect><rect class="hit" x="65.4" y="14" width="3.7" height="198"><title>2026-12-12 23:44
+Our correlations: $33
+No correlation: $33</title></rect><rect class="hit" x="69.1" y="14" width="5.5" height="198"><title>2026-12-13 01:00
+Our correlations: $33
+No correlation: $33</title></rect><rect class="hit" x="74.6" y="14" width="4.7" height="198"><title>2026-12-13 02:45
+Our correlations: $44
+No correlation: $44</title></rect><rect class="hit" x="79.3" y="14" width="2.8" height="198"><title>2026-12-13 03:33
+Our correlations: $12
+No correlation: $12</title></rect><rect class="hit" x="82.1" y="14" width="4.4" height="198"><title>2026-12-13 04:15
+Our correlations: $27
+No correlation: $27</title></rect><rect class="hit" x="86.5" y="14" width="5.1" height="198"><title>2026-12-13 05:55
+Our correlations: $27
+No correlation: $27</title></rect><rect class="hit" x="91.5" y="14" width="3.8" height="198"><title>2026-12-13 07:00
+Our correlations: $27
+No correlation: $27</title></rect><rect class="hit" x="95.3" y="14" width="3.2" height="198"><title>2026-12-13 08:00
+Our correlations: $27
+No correlation: $27</title></rect><rect class="hit" x="98.5" y="14" width="1.4" height="198"><title>2026-12-13 08:44
+Our correlations: $65
+No correlation: $65</title></rect><rect class="hit" x="99.9" y="14" width="1.0" height="198"><title>2026-12-13 08:44
+Our correlations: $76
+No correlation: $76</title></rect><rect class="hit" x="99.9" y="14" width="1.0" height="198"><title>2026-12-13 08:44
+Our correlations: $145
+No correlation: $145</title></rect><rect class="hit" x="99.9" y="14" width="1.0" height="198"><title>2026-12-13 08:45
+Our correlations: $170
+No correlation: $171</title></rect><rect class="hit" x="99.9" y="14" width="1.0" height="198"><title>2026-12-13 08:45
+Our correlations: $177
+No correlation: $178</title></rect><rect class="hit" x="100.4" y="14" width="2.3" height="198"><title>2026-12-13 09:00
+Our correlations: $182
+No correlation: $182</title></rect><rect class="hit" x="102.7" y="14" width="3.7" height="198"><title>2026-12-13 10:00
+Our correlations: $173
+No correlation: $171</title></rect><rect class="hit" x="106.4" y="14" width="3.7" height="198"><title>2026-12-13 11:00
+Our correlations: $202
+No correlation: $202</title></rect><rect class="hit" x="110.0" y="14" width="4.1" height="198"><title>2026-12-13 12:00
+Our correlations: $340
+No correlation: $342</title></rect><rect class="hit" x="114.1" y="14" width="3.7" height="198"><title>2026-12-13 13:13
+Our correlations: $345
+No correlation: $348</title></rect><rect class="hit" x="117.8" y="14" width="3.2" height="198"><title>2026-12-13 14:00
+Our correlations: $345
+No correlation: $348</title></rect><rect class="hit" x="121.1" y="14" width="3.7" height="198"><title>2026-12-13 15:00
+Our correlations: $260
+No correlation: $262</title></rect><rect class="hit" x="124.8" y="14" width="2.4" height="198"><title>2026-12-13 16:00
+Our correlations: $264
+No correlation: $264</title></rect><rect class="hit" x="127.1" y="14" width="1.0" height="198"><title>2026-12-13 16:17
+Our correlations: $280
+No correlation: $277</title></rect><rect class="hit" x="127.8" y="14" width="1.0" height="198"><title>2026-12-13 16:20
+Our correlations: $270
+No correlation: $261</title></rect><rect class="hit" x="128.3" y="14" width="2.2" height="198"><title>2026-12-13 16:33
+Our correlations: $270
+No correlation: $260</title></rect><rect class="hit" x="130.5" y="14" width="2.2" height="198"><title>2026-12-13 17:32
+Our correlations: $240
+No correlation: $240</title></rect><rect class="hit" x="132.6" y="14" width="1.0" height="198"><title>2026-12-13 17:44
+Our correlations: $170
+No correlation: $213</title></rect><rect class="hit" x="133.0" y="14" width="1.0" height="198"><title>2026-12-13 17:45
+Our correlations: $473
+No correlation: $486</title></rect><rect class="hit" x="133.9" y="14" width="1.4" height="198"><title>2026-12-13 18:14
+Our correlations: $480
+No correlation: $485</title></rect><rect class="hit" x="135.3" y="14" width="1.0" height="198"><title>2026-12-13 18:29
+Our correlations: $735
+No correlation: $780</title></rect><rect class="hit" x="135.9" y="14" width="1.0" height="198"><title>2026-12-13 18:35
+Our correlations: $847
+No correlation: $848</title></rect><rect class="hit" x="136.5" y="14" width="1.0" height="198"><title>2026-12-13 18:47
+Our correlations: $850
+No correlation: $850</title></rect><rect class="hit" x="137.2" y="14" width="1.0" height="198"><title>2026-12-13 19:00
+Our correlations: $934
+No correlation: $932</title></rect><rect class="hit" x="138.1" y="14" width="1.6" height="198"><title>2026-12-13 19:14
+Our correlations: $855
+No correlation: $807</title></rect><rect class="hit" x="139.6" y="14" width="1.4" height="198"><title>2026-12-13 19:50
+Our correlations: $850
+No correlation: $825</title></rect><rect class="hit" x="141.0" y="14" width="1.7" height="198"><title>2026-12-13 20:00
+Our correlations: $1,160
+No correlation: $1,151</title></rect><rect class="hit" x="142.7" y="14" width="2.3" height="198"><title>2026-12-13 20:47
+Our correlations: $1,019
+No correlation: $1,011</title></rect><rect class="hit" x="145.1" y="14" width="1.0" height="198"><title>2026-12-13 21:15
+Our correlations: $1,011
+No correlation: $1,005</title></rect><rect class="hit" x="146.0" y="14" width="1.5" height="198"><title>2026-12-13 21:17
+Our correlations: $1,057
+No correlation: $1,046</title></rect><rect class="hit" x="147.5" y="14" width="1.7" height="198"><title>2026-12-13 22:04
+Our correlations: $1,044
+No correlation: $1,057</title></rect><rect class="hit" x="149.2" y="14" width="1.0" height="198"><title>2026-12-13 22:13
+Our correlations: $1,046
+No correlation: $1,043</title></rect><rect class="hit" x="149.6" y="14" width="1.0" height="198"><title>2026-12-13 22:16
+Our correlations: $1,029
+No correlation: $1,031</title></rect><rect class="hit" x="149.7" y="14" width="1.0" height="198"><title>2026-12-13 22:16
+Our correlations: $1,041
+No correlation: $1,041</title></rect><rect class="hit" x="149.7" y="14" width="1.0" height="198"><title>2026-12-13 22:17
+Our correlations: $1,028
+No correlation: $1,036</title></rect><rect class="hit" x="150.5" y="14" width="1.0" height="198"><title>2026-12-13 22:40
+Our correlations: $1,046
+No correlation: $1,050</title></rect><rect class="hit" x="151.5" y="14" width="1.0" height="198"><title>2026-12-13 22:50
+Our correlations: $1,047
+No correlation: $1,052</title></rect><rect class="hit" x="152.2" y="14" width="1.0" height="198"><title>2026-12-13 23:03
+Our correlations: $923
+No correlation: $932</title></rect><rect class="hit" x="153.0" y="14" width="1.0" height="198"><title>2026-12-13 23:17
+Our correlations: $448
+No correlation: $444</title></rect><rect class="hit" x="153.7" y="14" width="1.0" height="198"><title>2026-12-13 23:25
+Our correlations: $445
+No correlation: $445</title></rect><rect class="hit" x="154.5" y="14" width="2.4" height="198"><title>2026-12-13 23:45
+Our correlations: $433
+No correlation: $434</title></rect><rect class="hit" x="156.9" y="14" width="2.4" height="198"><title>2026-12-14 00:42
+Our correlations: $582
+No correlation: $599</title></rect><rect class="hit" x="159.3" y="14" width="2.3" height="198"><title>2026-12-14 01:03
+Our correlations: $571
+No correlation: $577</title></rect><rect class="hit" x="161.6" y="14" width="3.6" height="198"><title>2026-12-14 01:58
+Our correlations: $571
+No correlation: $571</title></rect><rect class="hit" x="165.1" y="14" width="3.7" height="198"><title>2026-12-14 03:00
+Our correlations: $571
+No correlation: $571</title></rect><rect class="hit" x="168.9" y="14" width="3.3" height="198"><title>2026-12-14 04:00
+Our correlations: $572
+No correlation: $573</title></rect><rect class="hit" x="172.2" y="14" width="3.7" height="198"><title>2026-12-14 04:48
+Our correlations: $573
+No correlation: $569</title></rect><rect class="hit" x="175.9" y="14" width="4.1" height="198"><title>2026-12-14 06:00
+Our correlations: $573
+No correlation: $569</title></rect><rect class="hit" x="180.0" y="14" width="3.7" height="198"><title>2026-12-14 07:02
+Our correlations: $568
+No correlation: $564</title></rect><rect class="hit" x="183.7" y="14" width="3.1" height="198"><title>2026-12-14 07:59
+Our correlations: $662
+No correlation: $693</title></rect><rect class="hit" x="186.8" y="14" width="3.7" height="198"><title>2026-12-14 08:44
+Our correlations: $665
+No correlation: $692</title></rect><rect class="hit" x="190.5" y="14" width="4.2" height="198"><title>2026-12-14 10:00
+Our correlations: $665
+No correlation: $692</title></rect><rect class="hit" x="194.6" y="14" width="2.3" height="198"><title>2026-12-14 11:00
+Our correlations: $627
+No correlation: $616</title></rect><rect class="hit" x="196.9" y="14" width="1.8" height="198"><title>2026-12-14 11:15
+Our correlations: $755
+No correlation: $730</title></rect><rect class="hit" x="198.8" y="14" width="3.2" height="198"><title>2026-12-14 12:00
+Our correlations: $756
+No correlation: $731</title></rect><rect class="hit" x="202.0" y="14" width="3.7" height="198"><title>2026-12-14 13:00
+Our correlations: $771
+No correlation: $736</title></rect><rect class="hit" x="205.6" y="14" width="2.9" height="198"><title>2026-12-14 13:59
+Our correlations: $995
+No correlation: $954</title></rect><rect class="hit" x="208.5" y="14" width="1.4" height="198"><title>2026-12-14 14:34
+Our correlations: $993
+No correlation: $950</title></rect><rect class="hit" x="210.0" y="14" width="1.6" height="198"><title>2026-12-14 14:45
+Our correlations: $1,014
+No correlation: $979</title></rect><rect class="hit" x="211.6" y="14" width="1.3" height="198"><title>2026-12-14 15:27
+Our correlations: $942
+No correlation: $937</title></rect><rect class="hit" x="212.9" y="14" width="2.8" height="198"><title>2026-12-14 15:29
+Our correlations: $949
+No correlation: $945</title></rect><rect class="hit" x="215.7" y="14" width="2.7" height="198"><title>2026-12-14 16:57
+Our correlations: $1,038
+No correlation: $1,060</title></rect><rect class="hit" x="218.4" y="14" width="1.0" height="198"><title>2026-12-14 16:58
+Our correlations: $1,059
+No correlation: $1,069</title></rect><rect class="hit" x="219.0" y="14" width="1.2" height="198"><title>2026-12-14 17:16
+Our correlations: $1,051
+No correlation: $1,052</title></rect><rect class="hit" x="220.2" y="14" width="2.2" height="198"><title>2026-12-14 17:37
+Our correlations: $1,051
+No correlation: $1,052</title></rect><rect class="hit" x="222.4" y="14" width="2.5" height="198"><title>2026-12-14 18:29
+Our correlations: $1,099
+No correlation: $1,103</title></rect><rect class="hit" x="225.0" y="14" width="1.8" height="198"><title>2026-12-14 19:00
+Our correlations: $1,099
+No correlation: $1,103</title></rect><rect class="hit" x="226.8" y="14" width="1.1" height="198"><title>2026-12-14 19:29
+Our correlations: $1,115
+No correlation: $1,122</title></rect><rect class="hit" x="227.9" y="14" width="1.0" height="198"><title>2026-12-14 19:34
+Our correlations: $1,187
+No correlation: $1,168</title></rect><rect class="hit" x="228.0" y="14" width="1.0" height="198"><title>2026-12-14 19:35
+Our correlations: $1,174
+No correlation: $1,166</title></rect><rect class="hit" x="228.8" y="14" width="1.6" height="198"><title>2026-12-14 19:59
+Our correlations: $1,157
+No correlation: $1,152</title></rect><rect class="hit" x="230.4" y="14" width="1.6" height="198"><title>2026-12-14 20:28
+Our correlations: $1,157
+No correlation: $1,152</title></rect><rect class="hit" x="232.1" y="14" width="1.3" height="198"><title>2026-12-14 20:52
+Our correlations: $1,188
+No correlation: $1,194</title></rect><rect class="hit" x="233.3" y="14" width="2.1" height="198"><title>2026-12-14 21:09
+Our correlations: $795
+No correlation: $790</title></rect><rect class="hit" x="235.4" y="14" width="1.9" height="198"><title>2026-12-14 22:00
+Our correlations: $783
+No correlation: $766</title></rect><rect class="hit" x="237.3" y="14" width="1.0" height="198"><title>2026-12-14 22:13
+Our correlations: $595
+No correlation: $601</title></rect><rect class="hit" x="237.8" y="14" width="1.0" height="198"><title>2026-12-14 22:15
+Our correlations: $590
+No correlation: $588</title></rect><rect class="hit" x="237.8" y="14" width="1.0" height="198"><title>2026-12-14 22:15
+Our correlations: $591
+No correlation: $589</title></rect><rect class="hit" x="238.0" y="14" width="1.0" height="198"><title>2026-12-14 22:19
+Our correlations: $605
+No correlation: $606</title></rect><rect class="hit" x="238.1" y="14" width="1.0" height="198"><title>2026-12-14 22:20
+Our correlations: $611
+No correlation: $620</title></rect><rect class="hit" x="239.1" y="14" width="1.1" height="198"><title>2026-12-14 22:49
+Our correlations: $613
+No correlation: $607</title></rect><rect class="hit" x="240.2" y="14" width="1.0" height="198"><title>2026-12-14 22:58
+Our correlations: $603
+No correlation: $601</title></rect><rect class="hit" x="240.5" y="14" width="1.4" height="198"><title>2026-12-14 23:00
+Our correlations: $603
+No correlation: $606</title></rect><rect class="hit" x="242.0" y="14" width="2.7" height="198"><title>2026-12-14 23:44
+Our correlations: $644
+No correlation: $620</title></rect><rect class="hit" x="244.7" y="14" width="2.7" height="198"><title>2026-12-15 00:28
+Our correlations: $638
+No correlation: $629</title></rect><rect class="hit" x="247.4" y="14" width="2.7" height="198"><title>2026-12-15 01:14
+Our correlations: $642
+No correlation: $628</title></rect><rect class="hit" x="250.1" y="14" width="1.4" height="198"><title>2026-12-15 01:56
+Our correlations: $641
+No correlation: $628</title></rect><rect class="hit" x="251.6" y="14" width="1.0" height="198"><title>2026-12-15 02:01
+Our correlations: $639
+No correlation: $631</title></rect><rect class="hit" x="251.8" y="14" width="1.0" height="198"><title>2026-12-15 02:03
+Our correlations: $676
+No correlation: $672</title></rect><rect class="hit" x="252.3" y="14" width="1.0" height="198"><title>2026-12-15 02:18
+Our correlations: $717
+No correlation: $718</title></rect><rect class="hit" x="253.2" y="14" width="1.0" height="198"><title>2026-12-15 02:34
+Our correlations: $749
+No correlation: $745</title></rect><rect class="hit" x="254.0" y="14" width="1.0" height="198"><title>2026-12-15 02:43
+Our correlations: $746
+No correlation: $751</title></rect><rect class="hit" x="254.5" y="14" width="1.0" height="198"><title>2026-12-15 02:50
+Our correlations: $746
+No correlation: $751</title></rect><rect class="hit" x="254.9" y="14" width="1.0" height="198"><title>2026-12-15 02:56
+Our correlations: $747
+No correlation: $749</title></rect><rect class="hit" x="255.2" y="14" width="1.0" height="198"><title>2026-12-15 03:00
+Our correlations: $747
+No correlation: $746</title></rect><rect class="hit" x="255.5" y="14" width="1.0" height="198"><title>2026-12-15 03:06
+Our correlations: $747
+No correlation: $752</title></rect><rect class="hit" x="256.1" y="14" width="1.1" height="198"><title>2026-12-15 03:19
+Our correlations: $747
+No correlation: $753</title></rect><rect class="hit" x="257.2" y="14" width="1.0" height="198"><title>2026-12-15 03:41
+Our correlations: $819
+No correlation: $809</title></rect><rect class="hit" x="257.9" y="14" width="1.0" height="198"><title>2026-12-15 03:43
+Our correlations: $821
+No correlation: $825</title></rect><rect class="hit" x="258.5" y="14" width="1.1" height="198"><title>2026-12-15 04:00
+Our correlations: $821
+No correlation: $821</title></rect><rect class="hit" x="259.6" y="14" width="1.0" height="198"><title>2026-12-15 04:19
+Our correlations: $675
+No correlation: $657</title></rect><rect class="hit" x="260.4" y="14" width="1.2" height="198"><title>2026-12-15 04:25
+Our correlations: $676
+No correlation: $669</title></rect><rect class="hit" x="261.6" y="14" width="2.9" height="198"><title>2026-12-15 05:00
+Our correlations: $875
+No correlation: $840</title></rect><rect class="hit" x="264.5" y="14" width="5.5" height="198"><title>2026-12-15 06:00
+Our correlations: $868
+No correlation: $845</title></rect><rect class="hit" x="269.9" y="14" width="3.7" height="198"><title>2026-12-15 07:57
+Our correlations: $863
+No correlation: $874</title></rect><rect class="hit" x="273.6" y="14" width="1.9" height="198"><title>2026-12-15 08:00
+Our correlations: $844
+No correlation: $851</title></rect><rect class="hit" x="275.5" y="14" width="3.8" height="198"><title>2026-12-15 09:00
+Our correlations: $852
+No correlation: $838</title></rect><rect class="hit" x="279.3" y="14" width="2.3" height="198"><title>2026-12-15 10:02
+Our correlations: $974
+No correlation: $997</title></rect><rect class="hit" x="281.5" y="14" width="1.8" height="198"><title>2026-12-15 10:13
+Our correlations: $977
+No correlation: $983</title></rect><rect class="hit" x="283.3" y="14" width="3.4" height="198"><title>2026-12-15 11:00
+Our correlations: $1,088
+No correlation: $1,078</title></rect><rect class="hit" x="286.7" y="14" width="2.6" height="198"><title>2026-12-15 12:04
+Our correlations: $1,189
+No correlation: $1,196</title></rect><rect class="hit" x="289.3" y="14" width="1.0" height="198"><title>2026-12-15 12:24
+Our correlations: $1,208
+No correlation: $1,246</title></rect><rect class="hit" x="290.0" y="14" width="1.0" height="198"><title>2026-12-15 12:28
+Our correlations: $1,294
+No correlation: $1,294</title></rect><rect class="hit" x="290.1" y="14" width="1.0" height="198"><title>2026-12-15 12:28
+Our correlations: $1,456
+No correlation: $1,440</title></rect><rect class="hit" x="290.2" y="14" width="1.0" height="198"><title>2026-12-15 12:29
+Our correlations: $1,519
+No correlation: $1,543</title></rect><rect class="hit" x="291.1" y="14" width="2.8" height="198"><title>2026-12-15 13:00
+Our correlations: $1,187
+No correlation: $1,196</title></rect><rect class="hit" x="293.9" y="14" width="1.8" height="198"><title>2026-12-15 13:59
+Our correlations: $1,162
+No correlation: $1,179</title></rect><rect class="hit" x="295.7" y="14" width="1.3" height="198"><title>2026-12-15 14:00
+Our correlations: $1,159
+No correlation: $1,180</title></rect><rect class="hit" x="297.0" y="14" width="1.8" height="198"><title>2026-12-15 14:41
+Our correlations: $1,279
+No correlation: $1,267</title></rect><rect class="hit" x="298.9" y="14" width="3.9" height="198"><title>2026-12-15 15:00
+Our correlations: $1,271
+No correlation: $1,238</title></rect><rect class="hit" x="302.8" y="14" width="4.3" height="198"><title>2026-12-15 16:48
+Our correlations: $1,241
+No correlation: $1,202</title></rect><rect class="hit" x="307.0" y="14" width="2.2" height="198"><title>2026-12-15 17:19
+Our correlations: $949
+No correlation: $942</title></rect><rect class="hit" x="309.2" y="14" width="3.9" height="198"><title>2026-12-15 18:00
+Our correlations: $1,060
+No correlation: $1,030</title></rect><rect class="hit" x="313.2" y="14" width="3.0" height="198"><title>2026-12-15 19:28
+Our correlations: $1,065
+No correlation: $1,039</title></rect><rect class="hit" x="316.2" y="14" width="1.0" height="198"><title>2026-12-15 19:37
+Our correlations: $1,149
+No correlation: $1,122</title></rect><rect class="hit" x="317.1" y="14" width="1.0" height="198"><title>2026-12-15 19:58
+Our correlations: $1,169
+No correlation: $1,166</title></rect><rect class="hit" x="317.8" y="14" width="1.0" height="198"><title>2026-12-15 20:00
+Our correlations: $1,170
+No correlation: $1,165</title></rect><rect class="hit" x="318.7" y="14" width="3.6" height="198"><title>2026-12-15 20:29
+Our correlations: $1,114
+No correlation: $1,104</title></rect><rect class="hit" x="322.3" y="14" width="3.7" height="198"><title>2026-12-15 21:57
+Our correlations: $817
+No correlation: $794</title></rect><rect class="hit" x="326.0" y="14" width="1.0" height="198"><title>2026-12-15 22:28
+Our correlations: $740
+No correlation: $742</title></rect><rect class="hit" x="326.9" y="14" width="1.0" height="198"><title>2026-12-15 22:28
+Our correlations: $635
+No correlation: $637</title></rect><rect class="hit" x="326.9" y="14" width="1.0" height="198"><title>2026-12-15 22:29
+Our correlations: $610
+No correlation: $611</title></rect><rect class="hit" x="327.0" y="14" width="1.0" height="198"><title>2026-12-15 22:29
+Our correlations: $609
+No correlation: $611</title></rect><rect class="hit" x="327.0" y="14" width="1.0" height="198"><title>2026-12-15 22:29
+Our correlations: $614
+No correlation: $617</title></rect><rect class="hit" x="327.0" y="14" width="1.0" height="198"><title>2026-12-15 22:29
+Our correlations: $575
+No correlation: $579</title></rect><rect class="hit" x="327.3" y="14" width="1.0" height="198"><title>2026-12-15 22:40
+Our correlations: $585
+No correlation: $588</title></rect><rect class="hit" x="328.2" y="14" width="1.2" height="198"><title>2026-12-15 22:58
+Our correlations: $1,317
+No correlation: $1,312</title></rect><rect class="hit" x="329.4" y="14" width="1.4" height="198"><title>2026-12-15 23:20
+Our correlations: $1,360
+No correlation: $1,403</title></rect><rect class="hit" x="330.8" y="14" width="2.0" height="198"><title>2026-12-15 23:43
+Our correlations: $1,400
+No correlation: $1,371</title></rect><rect class="hit" x="332.8" y="14" width="4.2" height="198"><title>2026-12-16 00:26
+Our correlations: $1,409
+No correlation: $1,367</title></rect><rect class="hit" x="337.0" y="14" width="6.1" height="198"><title>2026-12-16 02:00
+Our correlations: $1,409
+No correlation: $1,367</title></rect><rect class="hit" x="343.1" y="14" width="3.7" height="198"><title>2026-12-16 03:44
+Our correlations: $1,454
+No correlation: $1,384</title></rect><rect class="hit" x="346.8" y="14" width="3.4" height="198"><title>2026-12-16 04:00
+Our correlations: $1,476
+No correlation: $1,391</title></rect><rect class="hit" x="350.2" y="14" width="3.1" height="198"><title>2026-12-16 05:36
+Our correlations: $1,530
+No correlation: $1,491</title></rect><rect class="hit" x="353.3" y="14" width="1.0" height="198"><title>2026-12-16 05:41
+Our correlations: $1,587
+No correlation: $1,519</title></rect><rect class="hit" x="353.5" y="14" width="1.0" height="198"><title>2026-12-16 05:42
+Our correlations: $1,588
+No correlation: $1,520</title></rect><rect class="hit" x="353.5" y="14" width="1.0" height="198"><title>2026-12-16 05:42
+Our correlations: $1,586
+No correlation: $1,524</title></rect><rect class="hit" x="354.0" y="14" width="2.4" height="198"><title>2026-12-16 06:00
+Our correlations: $1,586
+No correlation: $1,525</title></rect><rect class="hit" x="356.4" y="14" width="2.2" height="198"><title>2026-12-16 07:00
+Our correlations: $1,557
+No correlation: $1,529</title></rect><rect class="hit" x="358.6" y="14" width="1.0" height="198"><title>2026-12-16 07:12
+Our correlations: $1,562
+No correlation: $1,525</title></rect><rect class="hit" x="359.0" y="14" width="1.5" height="198"><title>2026-12-16 07:12
+Our correlations: $1,523
+No correlation: $1,538</title></rect><rect class="hit" x="360.5" y="14" width="3.3" height="198"><title>2026-12-16 08:00
+Our correlations: $1,637
+No correlation: $1,655</title></rect><rect class="hit" x="363.8" y="14" width="4.1" height="198"><title>2026-12-16 09:00
+Our correlations: $1,765
+No correlation: $1,774</title></rect><rect class="hit" x="367.8" y="14" width="3.7" height="198"><title>2026-12-16 10:12
+Our correlations: $1,850
+No correlation: $1,855</title></rect><rect class="hit" x="371.5" y="14" width="2.7" height="198"><title>2026-12-16 11:00
+Our correlations: $1,850
+No correlation: $1,851</title></rect><rect class="hit" x="374.3" y="14" width="3.7" height="198"><title>2026-12-16 11:41
+Our correlations: $1,859
+No correlation: $1,893</title></rect><rect class="hit" x="377.9" y="14" width="2.9" height="198"><title>2026-12-16 13:00
+Our correlations: $1,859
+No correlation: $1,893</title></rect><rect class="hit" x="380.9" y="14" width="1.8" height="198"><title>2026-12-16 13:17
+Our correlations: $1,881
+No correlation: $1,923</title></rect><rect class="hit" x="382.6" y="14" width="2.7" height="198"><title>2026-12-16 13:57
+Our correlations: $1,889
+No correlation: $1,900</title></rect><rect class="hit" x="385.4" y="14" width="2.8" height="198"><title>2026-12-16 14:46
+Our correlations: $1,579
+No correlation: $1,606</title></rect><rect class="hit" x="388.1" y="14" width="2.2" height="198"><title>2026-12-16 15:27
+Our correlations: $1,581
+No correlation: $1,610</title></rect><rect class="hit" x="390.4" y="14" width="1.1" height="198"><title>2026-12-16 16:00
+Our correlations: $1,618
+No correlation: $1,647</title></rect><rect class="hit" x="391.5" y="14" width="1.8" height="198"><title>2026-12-16 16:04
+Our correlations: $1,685
+No correlation: $1,633</title></rect><rect class="hit" x="393.3" y="14" width="3.0" height="198"><title>2026-12-16 17:00
+Our correlations: $1,693
+No correlation: $1,716</title></rect><rect class="hit" x="396.3" y="14" width="1.8" height="198"><title>2026-12-16 17:41
+Our correlations: $1,706
+No correlation: $1,691</title></rect><rect class="hit" x="398.2" y="14" width="2.3" height="198"><title>2026-12-16 18:00
+Our correlations: $1,706
+No correlation: $1,687</title></rect><rect class="hit" x="400.5" y="14" width="3.2" height="198"><title>2026-12-16 18:56
+Our correlations: $1,706
+No correlation: $1,692</title></rect><rect class="hit" x="403.7" y="14" width="1.8" height="198"><title>2026-12-16 19:45
+Our correlations: $1,477
+No correlation: $1,470</title></rect><rect class="hit" x="405.5" y="14" width="1.0" height="198"><title>2026-12-16 19:56
+Our correlations: $1,485
+No correlation: $1,476</title></rect><rect class="hit" x="406.0" y="14" width="1.1" height="198"><title>2026-12-16 20:00
+Our correlations: $1,558
+No correlation: $1,586</title></rect><rect class="hit" x="407.1" y="14" width="1.3" height="198"><title>2026-12-16 20:32
+Our correlations: $1,549
+No correlation: $1,553</title></rect><rect class="hit" x="408.3" y="14" width="2.5" height="198"><title>2026-12-16 20:40
+Our correlations: $1,563
+No correlation: $1,563</title></rect><rect class="hit" x="410.8" y="14" width="2.4" height="198"><title>2026-12-16 21:53
+Our correlations: $1,546
+No correlation: $1,584</title></rect><rect class="hit" x="413.2" y="14" width="1.0" height="198"><title>2026-12-16 22:00
+Our correlations: $1,552
+No correlation: $1,585</title></rect><rect class="hit" x="414.2" y="14" width="1.0" height="198"><title>2026-12-16 22:25
+Our correlations: $1,556
+No correlation: $1,579</title></rect><rect class="hit" x="415.0" y="14" width="1.0" height="198"><title>2026-12-16 22:26
+Our correlations: $1,553
+No correlation: $1,586</title></rect><rect class="hit" x="415.2" y="14" width="1.0" height="198"><title>2026-12-16 22:30
+Our correlations: $1,561
+No correlation: $1,553</title></rect><rect class="hit" x="415.4" y="14" width="1.0" height="198"><title>2026-12-16 22:32
+Our correlations: $1,565
+No correlation: $1,554</title></rect><rect class="hit" x="415.9" y="14" width="1.0" height="198"><title>2026-12-16 22:46
+Our correlations: $1,454
+No correlation: $1,450</title></rect><rect class="hit" x="416.6" y="14" width="1.0" height="198"><title>2026-12-16 22:56
+Our correlations: $1,429
+No correlation: $1,432</title></rect><rect class="hit" x="417.0" y="14" width="1.0" height="198"><title>2026-12-16 23:00
+Our correlations: $1,429
+No correlation: $1,459</title></rect><rect class="hit" x="417.9" y="14" width="1.8" height="198"><title>2026-12-16 23:27
+Our correlations: $1,467
+No correlation: $1,495</title></rect><rect class="hit" x="419.8" y="14" width="2.8" height="198"><title>2026-12-17 00:00
+Our correlations: $1,467
+No correlation: $1,470</title></rect><rect class="hit" x="422.6" y="14" width="3.6" height="198"><title>2026-12-17 01:00
+Our correlations: $1,467
+No correlation: $1,472</title></rect><rect class="hit" x="426.2" y="14" width="1.8" height="198"><title>2026-12-17 01:56
+Our correlations: $1,424
+No correlation: $1,424</title></rect><rect class="hit" x="428.0" y="14" width="1.3" height="198"><title>2026-12-17 02:00
+Our correlations: $1,516
+No correlation: $1,516</title></rect><rect class="hit" x="429.3" y="14" width="1.7" height="198"><title>2026-12-17 02:38
+Our correlations: $1,528
+No correlation: $1,476</title></rect><rect class="hit" x="431.0" y="14" width="1.0" height="198"><title>2026-12-17 02:56
+Our correlations: $1,532
+No correlation: $1,556</title></rect><rect class="hit" x="431.7" y="14" width="1.1" height="198"><title>2026-12-17 03:01
+Our correlations: $1,533
+No correlation: $1,552</title></rect><rect class="hit" x="432.8" y="14" width="1.1" height="198"><title>2026-12-17 03:31
+Our correlations: $1,447
+No correlation: $1,460</title></rect><rect class="hit" x="434.0" y="14" width="1.0" height="198"><title>2026-12-17 03:38
+Our correlations: $1,424
+No correlation: $1,422</title></rect><rect class="hit" x="434.3" y="14" width="1.0" height="198"><title>2026-12-17 03:43
+Our correlations: $1,435
+No correlation: $1,430</title></rect><rect class="hit" x="435.0" y="14" width="1.1" height="198"><title>2026-12-17 04:00
+Our correlations: $1,435
+No correlation: $1,430</title></rect><rect class="hit" x="436.1" y="14" width="1.0" height="198"><title>2026-12-17 04:19
+Our correlations: $1,448
+No correlation: $1,424</title></rect><rect class="hit" x="437.1" y="14" width="1.3" height="198"><title>2026-12-17 04:33
+Our correlations: $1,413
+No correlation: $1,376</title></rect><rect class="hit" x="438.3" y="14" width="1.7" height="198"><title>2026-12-17 05:00
+Our correlations: $1,434
+No correlation: $1,434</title></rect><rect class="hit" x="440.0" y="14" width="3.7" height="198"><title>2026-12-17 05:28
+Our correlations: $1,443
+No correlation: $1,452</title></rect><rect class="hit" x="443.7" y="14" width="5.0" height="198"><title>2026-12-17 07:00
+Our correlations: $1,443
+No correlation: $1,452</title></rect><rect class="hit" x="448.7" y="14" width="5.5" height="198"><title>2026-12-17 08:10
+Our correlations: $1,443
+No correlation: $1,390</title></rect><rect class="hit" x="454.2" y="14" width="5.2" height="198"><title>2026-12-17 10:00
+Our correlations: $1,443
+No correlation: $1,390</title></rect><rect class="hit" x="459.4" y="14" width="3.7" height="198"><title>2026-12-17 11:00
+Our correlations: $1,444
+No correlation: $1,385</title></rect><rect class="hit" x="463.1" y="14" width="3.7" height="198"><title>2026-12-17 12:00
+Our correlations: $1,444
+No correlation: $1,385</title></rect><rect class="hit" x="466.7" y="14" width="3.7" height="198"><title>2026-12-17 13:00
+Our correlations: $1,451
+No correlation: $1,390</title></rect><rect class="hit" x="470.4" y="14" width="4.5" height="198"><title>2026-12-17 14:00
+Our correlations: $1,591
+No correlation: $1,532</title></rect><rect class="hit" x="474.9" y="14" width="5.4" height="198"><title>2026-12-17 15:27
+Our correlations: $1,590
+No correlation: $1,545</title></rect><rect class="hit" x="480.4" y="14" width="4.7" height="198"><title>2026-12-17 16:56
+Our correlations: $1,575
+No correlation: $1,551</title></rect><rect class="hit" x="485.0" y="14" width="3.0" height="198"><title>2026-12-17 18:00
+Our correlations: $1,575
+No correlation: $1,551</title></rect><rect class="hit" x="488.0" y="14" width="2.1" height="198"><title>2026-12-17 18:34
+Our correlations: $1,569
+No correlation: $1,530</title></rect><rect class="hit" x="490.2" y="14" width="2.5" height="198"><title>2026-12-17 19:10
+Our correlations: $1,574
+No correlation: $1,520</title></rect><rect class="hit" x="492.7" y="14" width="1.4" height="198"><title>2026-12-17 19:55
+Our correlations: $1,594
+No correlation: $1,524</title></rect><rect class="hit" x="494.1" y="14" width="1.9" height="198"><title>2026-12-17 19:56
+Our correlations: $1,594
+No correlation: $1,524</title></rect><rect class="hit" x="496.0" y="14" width="1.9" height="198"><title>2026-12-17 20:58
+Our correlations: $1,599
+No correlation: $1,549</title></rect><rect class="hit" x="498.0" y="14" width="1.0" height="198"><title>2026-12-17 21:00
+Our correlations: $1,599
+No correlation: $1,555</title></rect><rect class="hit" x="499.0" y="14" width="1.8" height="198"><title>2026-12-17 21:32
+Our correlations: $1,620
+No correlation: $1,571</title></rect><rect class="hit" x="500.9" y="14" width="1.7" height="198"><title>2026-12-17 22:00
+Our correlations: $1,679
+No correlation: $1,656</title></rect><rect class="hit" x="502.5" y="14" width="1.8" height="198"><title>2026-12-17 22:27
+Our correlations: $1,648
+No correlation: $1,653</title></rect><rect class="hit" x="504.4" y="14" width="1.5" height="198"><title>2026-12-17 23:00
+Our correlations: $1,638
+No correlation: $1,614</title></rect><rect class="hit" x="505.9" y="14" width="3.7" height="198"><title>2026-12-17 23:16
+Our correlations: $1,430
+No correlation: $1,341</title></rect><rect class="hit" x="509.5" y="14" width="6.6" height="198"><title>2026-12-18 01:00
+Our correlations: $1,425
+No correlation: $1,342</title></rect><rect class="hit" x="516.1" y="14" width="3.4" height="198"><title>2026-12-18 02:50
+Our correlations: $1,427
+No correlation: $1,344</title></rect><rect class="hit" x="519.5" y="14" width="1.0" height="198"><title>2026-12-18 02:51
+Our correlations: $1,433
+No correlation: $1,347</title></rect><rect class="hit" x="519.6" y="14" width="1.0" height="198"><title>2026-12-18 02:52
+Our correlations: $1,434
+No correlation: $1,370</title></rect><rect class="hit" x="519.7" y="14" width="1.0" height="198"><title>2026-12-18 02:54
+Our correlations: $1,414
+No correlation: $1,350</title></rect><rect class="hit" x="519.9" y="14" width="3.4" height="198"><title>2026-12-18 03:00
+Our correlations: $1,396
+No correlation: $1,387</title></rect><rect class="hit" x="523.4" y="14" width="3.7" height="198"><title>2026-12-18 04:47
+Our correlations: $1,401
+No correlation: $1,391</title></rect><rect class="hit" x="527.0" y="14" width="4.1" height="198"><title>2026-12-18 05:00
+Our correlations: $1,389
+No correlation: $1,370</title></rect><rect class="hit" x="531.1" y="14" width="7.4" height="198"><title>2026-12-18 07:00
+Our correlations: $1,389
+No correlation: $1,370</title></rect><rect class="hit" x="538.5" y="14" width="7.4" height="198"><title>2026-12-18 09:00
+Our correlations: $1,389
+No correlation: $1,370</title></rect><rect class="hit" x="545.8" y="14" width="7.4" height="198"><title>2026-12-18 11:00
+Our correlations: $1,389
+No correlation: $1,370</title></rect><rect class="hit" x="553.2" y="14" width="7.4" height="198"><title>2026-12-18 13:00
+Our correlations: $1,389
+No correlation: $1,370</title></rect><rect class="hit" x="560.5" y="14" width="7.4" height="198"><title>2026-12-18 15:00
+Our correlations: $1,389
+No correlation: $1,370</title></rect><rect class="hit" x="567.9" y="14" width="7.4" height="198"><title>2026-12-18 17:00
+Our correlations: $1,389
+No correlation: $1,370</title></rect><rect class="hit" x="575.2" y="14" width="7.4" height="198"><title>2026-12-18 19:00
+Our correlations: $1,389
+No correlation: $1,370</title></rect><rect class="hit" x="582.6" y="14" width="5.5" height="198"><title>2026-12-18 21:00
+Our correlations: $1,389
+No correlation: $1,370</title></rect><rect class="hit" x="588.1" y="14" width="1.9" height="198"><title>2026-12-18 22:00
+Our correlations: $1,389
+No correlation: $1,370</title></rect></svg></div><figcaption>Data: <a href="dune_shortfall.csv">dune_shortfall.csv</a></figcaption></figure><p class='soft'>"No correlation" shuffles every leg's outcomes separately. It can be higher or lower, because links between legs add risk to some positions and offset others.</p><h3>Our prices against real trades and real results</h3><p>For every combo we quoted that is now decided. "Really paid" is the average payout per $1 share, so a good price is close to it. Gain is how much closer our price was to the results than multiplying the legs, in squared error. It is convincing only if its whole 95% range is above zero. 75.2% of these trades were within 1 cent of our fair price.</p><div class="scroll"><table><thead><tr><th>Combos</th><th>Number</th><th>Events</th><th>Really paid</th><th>Our fair price</th><th>Multiplied legs</th><th>Traded at</th><th>Gain</th><th>95% range</th></tr></thead><tbody><tr><td>All</td><td>1366</td><td>257</td><td>0.299</td><td>0.281</td><td>0.287</td><td>0.287</td><td>+0.0024</td><td>+0.0001 to +0.0049</td></tr><tr><td>Same game</td><td>188</td><td>76</td><td>0.271</td><td>0.268</td><td>0.317</td><td>0.286</td><td>+0.0174</td><td>+0.0018 to +0.0303</td></tr><tr><td>Separate events</td><td>1178</td><td>242</td><td>0.304</td><td>0.283</td><td>0.283</td><td>0.287</td><td>+0.0000</td><td>+0.0000 to +0.0000</td></tr></tbody></table></div><p class="soft">Data: <a href="dune_price_check.csv">dune_price_check.csv</a></p><h3>Where our fills came from</h3><p>We win when our price beats the maker who really traded. If that maker charged much more than our fair price, they may have known something we did not. Profit covers settled fills.</p><div class="scroll"><table><thead><tr><th>The real maker charged over our fair price</th><th>Combos</th><th>Our fills</th><th>Settled</th><th>Expected P&amp;L</th><th>Realized P&amp;L</th></tr></thead><tbody><tr><td>less than 2 cents</td><td>1306</td><td>9</td><td>7</td><td>$10</td><td>−$410</td></tr><tr><td>2 to 5 cents</td><td>72</td><td>54</td><td>47</td><td>$119</td><td>−$157</td></tr><tr><td>more than 5 cents</td><td>56</td><td>56</td><td>53</td><td>$99</td><td>−$1,219</td></tr></tbody></table></div><h3>Results by market type</h3><div class="scroll"><table><thead><tr><th>Group</th><th>Received</th><th>Quoted</th><th>Filled</th><th>Settled</th><th>Expected P&amp;L</th><th>Realized P&amp;L</th></tr></thead><tbody><tr><td>soccer</td><td>1515</td><td>831</td><td>52</td><td>42</td><td>$92</td><td>−$120</td></tr><tr><td>nba</td><td>511</td><td>268</td><td>24</td><td>24</td><td>$39</td><td>−$544</td></tr><tr><td>mixed</td><td>405</td><td>127</td><td>13</td><td>11</td><td>$32</td><td>$94</td></tr><tr><td>esports</td><td>174</td><td>67</td><td>19</td><td>19</td><td>$92</td><td>−$748</td></tr><tr><td>nfl</td><td>161</td><td>96</td><td>7</td><td>7</td><td>$1</td><td>−$32</td></tr><tr><td>tennis</td><td>106</td><td>23</td><td>3</td><td>3</td><td>$6</td><td>−$443</td></tr><tr><td>nhl</td><td>61</td><td>20</td><td>1</td><td>1</td><td>$1</td><td>$8</td></tr><tr><td>ufc</td><td>27</td><td>0</td><td>0</td><td>0</td><td>$0</td><td>$0</td></tr><tr><td>cricket</td><td>10</td><td>2</td><td>0</td><td>0</td><td>$0</td><td>$0</td></tr><tr><td>cfb</td><td>2</td><td>0</td><td>0</td><td>0</td><td>$0</td><td>$0</td></tr><tr><td>politics</td><td>1</td><td>0</td><td>0</td><td>0</td><td>$0</td><td>$0</td></tr></tbody></table></div><h3>Results by bet type</h3><div class="scroll"><table><thead><tr><th>Group</th><th>Received</th><th>Quoted</th><th>Filled</th><th>Settled</th><th>Expected P&amp;L</th><th>Realized P&amp;L</th></tr></thead><tbody><tr><td>moneyline</td><td>1408</td><td>623</td><td>30</td><td>23</td><td>$78</td><td>−$363</td></tr><tr><td>mixed</td><td>1170</td><td>571</td><td>60</td><td>58</td><td>$119</td><td>−$544</td></tr><tr><td>totals</td><td>189</td><td>90</td><td>3</td><td>3</td><td>$24</td><td>−$479</td></tr><tr><td>spreads</td><td>96</td><td>72</td><td>8</td><td>7</td><td>$11</td><td>−$34</td></tr><tr><td>both_teams_to_score</td><td>20</td><td>15</td><td>1</td><td>0</td><td>$8</td><td>$0</td></tr><tr><td>first_half_totals</td><td>16</td><td>11</td><td>1</td><td>1</td><td>$0</td><td>$10</td></tr><tr><td>soccer_exact_score</td><td>15</td><td>11</td><td>1</td><td>1</td><td>$1</td><td>−$3</td></tr><tr><td>soccer_team_totals</td><td>15</td><td>13</td><td>5</td><td>5</td><td>$14</td><td>−$300</td></tr><tr><td>soccer_halftime_result</td><td>10</td><td>9</td><td>0</td><td>0</td><td>$0</td><td>$0</td></tr><tr><td>points</td><td>7</td><td>6</td><td>6</td><td>6</td><td>$3</td><td>−$55</td></tr><tr><td>child_moneyline</td><td>5</td><td>0</td><td>0</td><td>0</td><td>$0</td><td>$0</td></tr><tr><td>soccer_team_total_corners</td><td>4</td><td>4</td><td>2</td><td>1</td><td>$7</td><td>−$17</td></tr><tr><td>other</td><td>3</td><td>0</td><td>0</td><td>0</td><td>$0</td><td>$0</td></tr><tr><td>total_corners</td><td>2</td><td>2</td><td>0</td><td>0</td><td>$0</td><td>$0</td></tr><tr><td>first_half_moneyline</td><td>2</td><td>1</td><td>0</td><td>0</td><td>$0</td><td>$0</td></tr><tr><td>soccer_first_half_team_totals</td><td>1</td><td>1</td><td>0</td><td>0</td><td>$0</td><td>$0</td></tr><tr><td>q3_totals</td><td>1</td><td>0</td><td>0</td><td>0</td><td>$0</td><td>$0</td></tr><tr><td>map_handicap</td><td>1</td><td>0</td><td>0</td><td>0</td><td>$0</td><td>$0</td></tr><tr><td>threes</td><td>1</td><td>1</td><td>1</td><td>1</td><td>$0</td><td>$0</td></tr><tr><td>first_half_spreads</td><td>1</td><td>1</td><td>0</td><td>0</td><td>$0</td><td>$0</td></tr><tr><td>tennis_set_totals</td><td>1</td><td>0</td><td>0</td><td>0</td><td>$0</td><td>$0</td></tr><tr><td>tennis_set_handicap</td><td>1</td><td>1</td><td>0</td><td>0</td><td>$0</td><td>$0</td></tr><tr><td>assists</td><td>1</td><td>1</td><td>1</td><td>1</td><td>$0</td><td>$1</td></tr><tr><td>soccer_first_to_score</td><td>1</td><td>1</td><td>0</td><td>0</td><td>$0</td><td>$0</td></tr><tr><td>team_totals</td><td>1</td><td>0</td><td>0</td><td>0</td><td>$0</td><td>$0</td></tr><tr><td>anytime_touchdowns</td><td>1</td><td>0</td><td>0</td><td>0</td><td>$0</td><td>$0</td></tr></tbody></table></div><h3>Results by combo size</h3><div class="scroll"><table><thead><tr><th>Group</th><th>Received</th><th>Quoted</th><th>Filled</th><th>Settled</th><th>Expected P&amp;L</th><th>Realized P&amp;L</th></tr></thead><tbody><tr><td>2 legs</td><td>1255</td><td>615</td><td>54</td><td>45</td><td>$90</td><td>−$1,066</td></tr><tr><td>3 legs</td><td>645</td><td>325</td><td>27</td><td>25</td><td>$45</td><td>−$559</td></tr><tr><td>6+ legs</td><td>550</td><td>235</td><td>14</td><td>14</td><td>$26</td><td>$26</td></tr><tr><td>4 legs</td><td>317</td><td>163</td><td>14</td><td>14</td><td>$81</td><td>−$224</td></tr><tr><td>5 legs</td><td>206</td><td>96</td><td>10</td><td>9</td><td>$21</td><td>$37</td></tr></tbody></table></div><h3>Same game against separate games</h3><div class="scroll"><table><thead><tr><th>Group</th><th>Received</th><th>Quoted</th><th>Filled</th><th>Settled</th><th>Expected P&amp;L</th><th>Realized P&amp;L</th></tr></thead><tbody><tr><td>separate games</td><td>2563</td><td>1218</td><td>94</td><td>83</td><td>$226</td><td>−$1,923</td></tr><tr><td>legs share a game</td><td>410</td><td>216</td><td>25</td><td>24</td><td>$38</td><td>$138</td></tr></tbody></table></div><h3>Why RFQs were rejected</h3><div class="scroll"><table><thead><tr><th>Reason</th><th>RFQs</th></tr></thead><tbody><tr><td>Game already started</td><td>1205</td></tr><tr><td>Leg price too old</td><td>98</td></tr><tr><td>No sound model for these legs together</td><td>50</td></tr><tr><td>Request under $1</td><td>43</td></tr><tr><td>Too many legs</td><td>41</td></tr><tr><td>A leg has already settled</td><td>37</td></tr><tr><td>No price or market record</td><td>37</td></tr><tr><td>Leg prices contradict each other</td><td>15</td></tr><tr><td>Winner market price missing</td><td>9</td></tr><tr><td>Quote would be outside 0 to 1</td><td>4</td></tr></tbody></table></div><h3>Sensitivity to correlation</h3><p>First, the same trades repriced under other correlations. If expected profit falls sharply, the edge depends on the correlation estimate.</p><figure data-csv="dune_same_trades.csv"><h3>Expected P&amp;L on the same trades</h3><div class="scroll"><svg viewBox="0 0 720 188" role="img" aria-label="Expected P&amp;L on the same trades"><text x="100" y="20" text-anchor="end">0x</text><rect class="f1" x="190.0" y="7" width="344.2" height="18" rx="3"><title>0x: $238</title></rect><text class="ink" x="542.2" y="20" text-anchor="start">$238</text><text x="100" y="50" text-anchor="end">0.5x</text><rect class="f1" x="190.0" y="37" width="362.8" height="18" rx="3"><title>0.5x: $251</title></rect><text class="ink" x="560.8" y="50" text-anchor="start">$251</text><text x="100" y="80" text-anchor="end">1x</text><rect class="f1" x="190.0" y="67" width="381.3" height="18" rx="3"><title>1x: $264</title></rect><text class="ink" x="579.3" y="80" text-anchor="start">$264</text><text x="100" y="110" text-anchor="end">1.5x</text><rect class="f1" x="190.0" y="97" width="393.9" height="18" rx="3"><title>1.5x: $273</title></rect><text class="ink" x="591.9" y="110" text-anchor="start">$273</text><text x="100" y="140" text-anchor="end">low end</text><rect class="f1" x="190.0" y="127" width="329.8" height="18" rx="3"><title>low end: $228</title></rect><text class="ink" x="527.8" y="140" text-anchor="start">$228</text><text x="100" y="170" text-anchor="end">high end</text><rect class="f1" x="190.0" y="157" width="430.0" height="18" rx="3"><title>high end: $298</title></rect><text class="ink" x="628.0" y="170" text-anchor="start">$298</text><line class="axis" x1="190.0" x2="190.0" y1="0" y2="188"/></svg></div><figcaption>Data: <a href="dune_same_trades.csv">dune_same_trades.csv</a></figcaption></figure><p>Second, the whole backtest repeated, so quotes, fills and inventory all change.</p><figure data-csv="dune_rerun.csv"><h3>Realized P&amp;L after a full rerun</h3><div class="scroll"><svg viewBox="0 0 720 188" role="img" aria-label="Realized P&amp;L after a full rerun"><text x="100" y="20" text-anchor="end">0x</text><rect class="f1" x="223.5" y="7" width="396.5" height="18" rx="3"><title>0x: −$1,968</title></rect><text class="ink" x="215.5" y="20" text-anchor="end">−$1,968</text><text x="100" y="50" text-anchor="end">0.5x</text><rect class="f1" x="190.0" y="37" width="430.0" height="18" rx="3"><title>0.5x: −$2,134</title></rect><text class="ink" x="182.0" y="50" text-anchor="end">−$2,134</text><text x="100" y="80" text-anchor="end">1x</text><rect class="f1" x="260.3" y="67" width="359.7" height="18" rx="3"><title>1x: −$1,786</title></rect><text class="ink" x="252.3" y="80" text-anchor="end">−$1,786</text><text x="100" y="110" text-anchor="end">1.5x</text><rect class="f1" x="309.0" y="97" width="311.0" height="18" rx="3"><title>1.5x: −$1,544</title></rect><text class="ink" x="301.0" y="110" text-anchor="end">−$1,544</text><text x="100" y="140" text-anchor="end">low end</text><rect class="f1" x="278.8" y="127" width="341.2" height="18" rx="3"><title>low end: −$1,694</title></rect><text class="ink" x="270.8" y="140" text-anchor="end">−$1,694</text><text x="100" y="170" text-anchor="end">high end</text><rect class="f1" x="252.0" y="157" width="368.0" height="18" rx="3"><title>high end: −$1,827</title></rect><text class="ink" x="244.0" y="170" text-anchor="end">−$1,827</text><line class="axis" x1="620.0" x2="620.0" y1="0" y2="188"/></svg></div><figcaption>Data: <a href="dune_rerun.csv">dune_rerun.csv</a></figcaption></figure><div class="scroll"><table><thead><tr><th>Correlation</th><th>Quoted</th><th>Fills</th><th>Expected P&amp;L</th><th>Realized P&amp;L</th><th>Downswing</th></tr></thead><tbody><tr><td>0x</td><td>1436</td><td>165</td><td>$303</td><td>−$1,968</td><td>$2,587</td></tr><tr><td>0.5x</td><td>1436</td><td>155</td><td>$289</td><td>−$2,134</td><td>$2,800</td></tr><tr><td>1x</td><td>1434</td><td>119</td><td>$264</td><td>−$1,786</td><td>$2,416</td></tr><tr><td>1.5x</td><td>1427</td><td>138</td><td>$306</td><td>−$1,544</td><td>$2,348</td></tr><tr><td>low end</td><td>1436</td><td>129</td><td>$286</td><td>−$1,694</td><td>$2,371</td></tr><tr><td>high end</td><td>1435</td><td>134</td><td>$289</td><td>−$1,827</td><td>$2,580</td></tr></tbody></table></div><h3>How correlations are estimated</h3><p>For finished games we know the last price before the start and the result of each leg. We find the strength of the link that makes the observed pairs of results most likely, then pull it toward a cautious default when there are few games. The range comes from resampling games. Refits happen at each UTC midnight and use only results known by then.</p><div class="scroll"><table><thead><tr><th>sport</th><th>pair</th><th>games</th><th>rho</th><th>lo</th><th>hi</th><th>median price age hours</th></tr></thead><tbody><tr><td>cfb</td><td>margin / total</td><td>55</td><td>0.164</td><td>-0.323</td><td>0.650</td><td>0.000</td></tr><tr><td>nba</td><td>margin / total</td><td>98</td><td>0.245</td><td>-0.183</td><td>0.682</td><td>0.000</td></tr><tr><td>nfl</td><td>margin / total</td><td>90</td><td>0.153</td><td>-0.279</td><td>0.596</td><td>0.080</td></tr><tr><td>soccer</td><td>score table, low-score correction</td><td>752</td><td>0.098</td><td>-0.077</td><td>0.169</td><td>0.000</td></tr></tbody></table></div><h3>Example quote</h3><p>Quoted 0.037 for 51.6 shares. Most we could lose: $50. Expected edge: $0.83. Risk response: normal, with the tightest limit 5% used.</p><div class="scroll"><table><thead><tr><th>Leg</th><th>Chance of this leg</th></tr></thead><tbody><tr><td>Real Madrid CF vs. CA Osasuna: Both Teams to Score: No</td><td>53.5%</td></tr><tr><td>Real Madrid CF vs. CA Osasuna: CA Osasuna O/U 0.5: Over</td><td>48.5%</td></tr></tbody></table></div><br><div class="scroll"><table><thead><tr><th>Step</th><th>Change</th><th>Price</th><th class=text>Why</th></tr></thead><tbody><tr><td>Legs multiplied as if independent</td><td></td><td>0.2595</td><td class=text></td></tr><tr><td>Correlation</td><td>-0.2385</td><td>0.0210</td><td class=text>The legs are linked: fair value is 0.0210, against 0.2595 if independent.</td></tr><tr><td>Base margin</td><td>+0.0030</td><td>0.0240</td><td class=text>Standard margin, largest for combos near 50%.</td></tr><tr><td>Leg uncertainty</td><td>+0.0077</td><td>0.0317</td><td class=text>Leg prices are uncertain. The most important leg could be off by 0.020.</td></tr><tr><td>Correlation uncertainty</td><td>+0.0045</td><td>0.0362</td><td class=text>Fair value runs from 0.0210 to 0.0568 across the correlation range.</td></tr><tr><td>Leg count</td><td>+0.0000</td><td>0.0362</td><td class=text>2 legs, with a charge for each above two.</td></tr><tr><td>Inventory width</td><td>+0.0000</td><td>0.0362</td><td class=text>The tightest risk limit is 5% used. Width is added above 50%.</td></tr><tr><td>Inventory skew</td><td>+0.0000</td><td>0.0362</td><td class=text>No skew below 50% of the tightest risk limit.</td></tr><tr><td>Rounding</td><td>+0.0008</td><td>0.0370</td><td class=text>Rounded to the nearest 0.001 in our favor.</td></tr></tbody></table></div></section><section id="real-check" data-csv="real_games_check.csv"><h2>Correlation check on real games</h2><p>This part uses real Polymarket prices from before each game and real results. Each pair of legs is priced twice: by the model, and by simply multiplying the legs. The model only uses games that finished earlier. A positive gain means the model forecast better, and the gain is convincing only if its whole 95% range is above zero.</p><div class="scroll"><table><thead><tr><th>Pair</th><th>Games</th><th>Really happened</th><th>Model said</th><th>Multiplying said</th><th>Gain (log loss)</th><th>95% range</th></tr></thead><tbody><tr><td>All cfb pairs</td><td>133</td><td>21.8%</td><td>21.5%</td><td>21.7%</td><td>+0.0051</td><td>-0.0068 to +0.0155</td></tr><tr><td>All nba pairs</td><td>196</td><td>29.1%</td><td>22.1%</td><td>22.6%</td><td>-0.0015</td><td>-0.0137 to +0.0095</td></tr><tr><td>All nfl pairs</td><td>182</td><td>29.7%</td><td>22.6%</td><td>22.8%</td><td>-0.0036</td><td>-0.0108 to +0.0039</td></tr><tr><td>All soccer pairs</td><td>580</td><td>21.4%</td><td>21.9%</td><td>20.1%</td><td>+0.0062</td><td>+0.0029 to +0.0092</td></tr><tr><td>cfb: total + winner</td><td>133</td><td>21.8%</td><td>21.5%</td><td>21.7%</td><td>+0.0051</td><td>-0.0068 to +0.0155</td></tr><tr><td>nba: total + winner</td><td>196</td><td>29.1%</td><td>22.1%</td><td>22.6%</td><td>-0.0015</td><td>-0.0137 to +0.0095</td></tr><tr><td>nfl: total + winner</td><td>182</td><td>29.7%</td><td>22.6%</td><td>22.8%</td><td>-0.0036</td><td>-0.0108 to +0.0039</td></tr><tr><td>soccer: both teams score + draw</td><td>568</td><td>18.0%</td><td>18.7%</td><td>14.0%</td><td>+0.0070</td><td>-0.0044 to +0.0187</td></tr><tr><td>soccer: both teams score + total</td><td>580</td><td>42.1%</td><td>42.2%</td><td>30.4%</td><td>+0.0293</td><td>+0.0093 to +0.0502</td></tr><tr><td>soccer: both teams score + winner</td><td>568</td><td>20.6%</td><td>21.0%</td><td>23.2%</td><td>+0.0024</td><td>-0.0007 to +0.0055</td></tr><tr><td>soccer: draw + total</td><td>580</td><td>8.8%</td><td>8.6%</td><td>11.5%</td><td>+0.0037</td><td>-0.0066 to +0.0131</td></tr><tr><td>soccer: total + winner</td><td>580</td><td>19.7%</td><td>20.8%</td><td>19.3%</td><td>-0.0008</td><td>-0.0049 to +0.0031</td></tr></tbody></table></div><h3>Correlations fitted on all of these games</h3><div class="scroll"><table><thead><tr><th>sport</th><th>pair</th><th>games</th><th>rho</th><th>lo</th><th>hi</th><th>median price age hours</th></tr></thead><tbody><tr><td>cfb</td><td>margin / total</td><td>54</td><td>0.169</td><td>-0.321</td><td>0.668</td><td>0.000</td></tr><tr><td>nba</td><td>margin / total</td><td>81</td><td>0.307</td><td>-0.142</td><td>0.729</td><td>0.000</td></tr><tr><td>nfl</td><td>margin / total</td><td>81</td><td>0.192</td><td>-0.253</td><td>0.656</td><td>0.000</td></tr><tr><td>soccer</td><td>score table, low-score correction</td><td>580</td><td>0.136</td><td>0.001</td><td>0.162</td><td>0.000</td></tr></tbody></table></div><p class="soft">Data: <a href="real_games_check.csv">real_games_check.csv</a></p></section></body></html>
