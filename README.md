@@ -168,6 +168,36 @@ and both forecasts were too low for the NFL and NBA.
 The model overstates its edge by about a third. That is the winner's curse: we win more often when our price is wrong. Realized
 P&L is mostly luck at this sample size, as the wide range shows.
 
+## Trying other models
+
+`uv run rfqbot league --db data/live_full.db` paper trades five strategies on the same recording while it grows. Each has
+its own $50,000. Nothing is ever sent to Polymarket, and the main reports always use the current bot.
+
+| Strategy | What changes |
+|---|---|
+| `current` | Nothing. This is the bot described above |
+| `recalibrated` | Corrects our fair price by how similar prices turned out before |
+| `win_logistic` | Picks the margin with the best chance of winning times profit, using logistic regression |
+| `win_trees` | The same, with gradient boosted trees |
+| `careful` | Also subtracts what we expect to lose to better informed traders, and refuses if nothing is left |
+
+They learn from 2,790 real trades and are refitted at each UTC midnight, on trades made and results known before it.
+
+`uv run python experiments/compare_models.py` tests the ideas on the real trades, each day using only earlier days
+(1,768 test trades, 234 events, strict fills, no inventory limits):
+
+| Method | Fills | P&L | 95% range |
+|---|---|---|---|
+| Current bot | 144 | -$4,011 | -$7,931 to -$896 |
+| Win chance, logistic | 82 | -$1,415 | -$2,777 to -$178 |
+| Win chance, trees | 85 | -$860 | -$2,180 to $273 |
+| Careful | 0 | $0 | no trades |
+
+No method made money. The learned margins lose less mainly because they trade less. No forecasting model was clearly
+better than our fair price. When the real maker charged at least 5 cents more than our fair price, the results
+moved against us by 16.6 cents on average, about the same as the maker's extra charge (16.1 cents). In other words, the
+maker was right and we were wrong. That is why wider or smarter margins alone do not fix the loss.
+
 ## Known limits
 
 - **The live feed has only run briefly.** The bot first logged in and recorded real requests on 19 December 2026. Reconnects are

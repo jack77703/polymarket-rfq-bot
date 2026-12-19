@@ -55,7 +55,10 @@ class Engine:
     def __init__(
         self, cfg: Config, model_at: Callable[[int], object], store: DecisionStore, mode: FillMode = "conservative",
         run: str = "", label: str = "", sample: Callable | None = None, latency: Latency | None = None,
+        strategy=None,
     ):
+        """strategy replaces the usual margins or fair price. See pricing/strategies.py."""
+        self.strategy = strategy
         if sample is None:
             from rfqbot.pricing.sampling import sample_payouts as sample
         self.cfg, self.model_at, self.store, self.mode, self.sample = cfg, model_at, store, mode, sample
@@ -241,13 +244,24 @@ class Engine:
         if isinstance(price, RejectReason):
             return str(price)
 
+        plan = None
+        if self.strategy:
+            from rfqbot.pricing.strategies import features
+
+            kinds, games = {category(i) for i in infos}, [i.event_id for i in infos]
+            plan = self.strategy.plan(price.fair, features(
+                price.fair, price.independent, price.fair_lo, price.fair_hi, len(legs), len(set(games)) < len(games),
+                1 if rfq.direction == "BUY" else -1, rfq.size_e6, kinds.pop() if len(kinds) == 1 else "mixed"))
+            if isinstance(plan, RejectReason):
+                return str(plan)
+
         side = "NO" if rfq.direction == "BUY" else "YES"
         yes_cost = round(price.fair * E6)
         trial = Position(rfq.rfq_id, side, 100 * E6, 100 * (E6 - yes_cost if side == "NO" else yes_cost),
                          tuple(legs), yes_cost, self.now)
         es = self.scenario.es_e6
         usage = touched_usage(infos, self.portfolio, es, cfg)
-        quote = build_quote(rfq.direction, price, ests, InventoryView(usage, not self.scenario.lowers_risk(trial)), cfg)
+        quote = build_quote(rfq.direction, price, ests, InventoryView(usage, not self.scenario.lowers_risk(trial)), cfg, plan)
         if isinstance(quote, RejectReason):
             return str(quote)
         # A request can be sized in dollars or shares. Limits expect dollars for BUY and shares for SELL.

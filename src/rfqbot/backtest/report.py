@@ -38,7 +38,7 @@ REASONS = {
     "IMPOSSIBLE_COMBO": "Legs cannot all win", "INCONSISTENT_PRICES": "Leg prices contradict each other",
     "MISSING_SIBLING": "Winner market price missing", "AMBIGUOUS_TEAMS": "Teams could not be matched",
     "UNSUPPORTED_COMBO": "No sound model for these legs together", "TOO_MANY_LEGS": "Too many legs",
-    "PRICE_OUT_OF_RANGE": "Quote would be outside 0 to 1", "REQUEST_TOO_SMALL": "Request under $1",
+    "PRICE_OUT_OF_RANGE": "Quote would be outside 0 to 1", "NO_EDGE": "No margin is expected to make money", "REQUEST_TOO_SMALL": "Request under $1",
     "LIMIT_RFQ": "Limit per request", "LIMIT_MARKET": "Market limit", "LIMIT_EVENT": "Event limit", "LIMIT_THEME": "Theme limit",
     "LIMIT_TOTAL": "Total limit", "LIMIT_CASH": "Not enough free cash",
     "LIMIT_EXPECTED_SHORTFALL": "Portfolio loss limit", "LIMIT_DAILY_LOSS": "Daily loss stop",

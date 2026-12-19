@@ -21,6 +21,7 @@ class RejectReason(StrEnum):
     UNSUPPORTED_COMBO = "UNSUPPORTED_COMBO"
     TOO_MANY_LEGS = "TOO_MANY_LEGS"
     PRICE_OUT_OF_RANGE = "PRICE_OUT_OF_RANGE"
+    NO_EDGE = "NO_EDGE"
 
 
 class Rejected(Exception):

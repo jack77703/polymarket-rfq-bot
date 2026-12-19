@@ -61,7 +61,14 @@ NORMALIZED_TABLES = (
 
 
 class EventStore:
-    def __init__(self, path: str | Path, normalizers: dict[str, Normalizer] | None = None):
+    def __init__(self, path: str | Path, normalizers: dict[str, Normalizer] | None = None,
+                 read_only: bool = False):
+        """read_only lets another program follow a log while the recorder writes it, without ever touching it."""
+        if read_only:
+            self.db = sqlite3.connect(f"{Path(path).absolute().as_uri()}?mode=ro", uri=True, isolation_level=None)
+            self.db.execute("PRAGMA busy_timeout=5000")
+            self.normalizers, self._last_ms = {}, 0
+            return
         self.db = sqlite3.connect(path, isolation_level=None)
         self.db.execute("PRAGMA journal_mode=WAL")
         self.db.execute("PRAGMA synchronous=NORMAL")

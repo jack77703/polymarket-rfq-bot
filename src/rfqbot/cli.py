@@ -6,6 +6,7 @@ import contextlib
 import fcntl
 import json
 import logging
+import os
 import signal
 import sys
 import time
@@ -16,6 +17,7 @@ from rfqbot.credentials import login_options, prompt_for_env, read_env, write_en
 from rfqbot.sources.rfq_ws import LIVE_URL, AuthFailed, RecorderFailed, RfqFeed
 
 ENV = Path(".env")
+PAST_TRADES = Path(__file__).parents[2] / "sample_data/onchain/quoted_trades.jsonl.gz"  # for learning margins
 HISTORY = Path(__file__).parents[2] / "sample_data/history"  # real finished games
 
 
@@ -198,6 +200,41 @@ def _run(args) -> None:
     engine.finish()
 
 
+def _league(args) -> None:
+    """Paper trade every strategy on the recording as it grows. A restart rebuilds the same results."""
+    # One core is faster for single requests, and leaves the others to the recorder. Must be set before numpy loads.
+    for name in ("OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS", "VECLIB_MAXIMUM_THREADS"):
+        os.environ.setdefault(name, "1")
+    from rfqbot.config import DEFAULT
+    from rfqbot.engine.league import League
+    from rfqbot.market_data.history import load_history
+    from rfqbot.pricing.strategies import load_trades
+    from rfqbot.store.events import EventStore
+
+    if not args.db.exists():
+        raise SystemExit(f"{args.db} does not exist. Record something first with `rfqbot record`.")
+    league = League(EventStore(args.db, read_only=True), args.out, DEFAULT, load_trades(PAST_TRADES), load_history(HISTORY))
+
+    def show() -> None:
+        print(f"\n{time.strftime('%d %b %H:%M')}  {'strategy':<14}{'trades':>8}{'quoted':>8}{'fills':>7}{'settled':>9}"
+              f"{'expected':>10}{'realized':>10}{'value':>12}")
+        for r in league.table():
+            realized = "n/a" if r["realized"] is None else f"{r['realized']:,.2f}"
+            print(f"{'':14}{r['strategy']:<14}{r['trades']:>8,}{r['quoted']:>8,}{r['fills']:>7,}{r['settled']:>9,}"
+                  f"{r['expected']:>10,.2f}{realized:>10}{r['value']:>12,.2f}", flush=True)
+
+    league.step()
+    show()
+    shown = time.monotonic()
+    while not args.once:
+        time.sleep(1)
+        league.step()
+        if time.monotonic() - shown > args.every * 60:
+            shown = time.monotonic()
+            show()
+    league.finish()
+
+
 def _explain(args) -> None:
     from rfqbot.store.decisions import DecisionStore
 
@@ -331,6 +368,13 @@ def main(argv: list[str] | None = None) -> int:
     run.add_argument("--decisions", type=Path, default=Path("data/decisions.db"))
     run.add_argument("--seconds", type=float, help="stop after this long")
     run.set_defaults(run=_run)
+
+    league = commands.add_parser("league", help="paper trade several pricing strategies side by side on a recording")
+    league.add_argument("--db", type=Path, default=Path("data/events.db"))
+    league.add_argument("--out", type=Path, default=Path("data/league"), help="one decision file per strategy")
+    league.add_argument("--every", type=float, default=10, help="minutes between results tables")
+    league.add_argument("--once", action="store_true", help="stop at the end of the recording")
+    league.set_defaults(run=_league)
 
     explain = commands.add_parser("explain", help="show how one RFQ was priced and what happened to it")
     explain.add_argument("rfq_id")
