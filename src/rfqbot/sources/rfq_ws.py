@@ -128,14 +128,17 @@ class RfqFeed:
     async def _session(self) -> None:
         conn_id = uuid.uuid4().hex[:12]
         async with connect(self.url, ping_interval=None, close_timeout=1, open_timeout=15) as ws:
-            await self._login(ws)
-            now = self.now_ms()
+            early = await self._login(ws)
+            now = early[0][1] if early else self.now_ms()
             if self._down_since is not None:
                 now = max(now, self._down_since)
                 self._save(self.on_gap, self._down_since, now)
                 self._down_since = None
             self.last_alive_ms = now
             log.info("feed connected (%s)", conn_id)
+            for text, received_ms in early:
+                self._save(self.on_message, text, received_ms, conn_id)
+                self.last_alive_ms = max(received_ms, self.last_alive_ms)
             reader = asyncio.create_task(self._read(ws, conn_id))
             keeper = asyncio.create_task(self._keepalive(ws))
             try:
@@ -147,19 +150,24 @@ class RfqFeed:
                 keeper.cancel()
                 await asyncio.gather(reader, keeper, return_exceptions=True)
 
-    async def _login(self, ws) -> None:
+    async def _login(self, ws) -> list[tuple[str, int]]:
+        """Log in. Returns the messages that arrived before the reply, because the gateway starts broadcasting at once."""
         await self._send(ws, self.creds.auth_message())
+        early = []
         async with asyncio.timeout(30):
-            text = await ws.recv()
-        try:
-            reply = json.loads(text)
-        except ValueError:
-            reply = None
-        if not isinstance(reply, dict) or reply.get("type") != "auth":
-            log.warning("unexpected login reply, will retry")
-            raise _FeedDead
+            while True:
+                message = await ws.recv()
+                text = message if isinstance(message, str) else message.decode("utf-8", "replace")
+                try:
+                    reply = json.loads(text)
+                except ValueError:
+                    reply = None
+                if isinstance(reply, dict) and reply.get("type") == "auth":
+                    break
+                early.append((text, self.now_ms()))
         if not reply.get("success"):
             raise AuthFailed(str(reply.get("error", "login refused")))
+        return early
 
     async def _read(self, ws, conn_id: str) -> None:
         while True:

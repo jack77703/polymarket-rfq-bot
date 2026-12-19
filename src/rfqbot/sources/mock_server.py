@@ -43,10 +43,12 @@ class MockRfqServer:
         accept_auth: bool = True,
         auth_replies: list[str] | None = None,
         http_status: list[int | None] | None = None,
+        before_auth: list[dict] | None = None,
     ):
         self.scripts, self.accept_auth = list(scripts), accept_auth
         self.auth_replies = list(auth_replies or [])  # raw replies sent instead of a successful login
         self.http_status = list(http_status or [])  # HTTP refusals, one per connection, None to accept
+        self.before_auth = list(before_auth or [])  # messages that arrive ahead of every login reply
         self.received: list[dict] = []
         self.url = ""
 
@@ -68,6 +70,8 @@ class MockRfqServer:
     async def _handle(self, ws) -> None:
         try:
             self.received.append(json.loads(await ws.recv()))
+            for message in self.before_auth:
+                await ws.send(json.dumps(message))
             if not self.accept_auth:
                 await ws.send(json.dumps({"type": "auth", "success": False, "error": "invalid credentials"}))
                 return

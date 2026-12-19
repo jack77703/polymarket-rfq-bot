@@ -221,3 +221,18 @@ async def test_restart_closes_the_gap_left_by_the_last_run():
     async with MockRfqServer([[send(RFQ)]]) as server:
         _, gaps = await run_feed(server, lambda m, g: m, down_since_ms=500)
     assert len(gaps) == 1 and gaps[0][0] == 500 and gaps[0][1] > 500
+
+
+async def test_requests_that_arrive_before_the_login_reply_are_kept():
+    """The real gateway starts broadcasting as soon as the socket opens."""
+    async with MockRfqServer([[send({**RFQ, "rfq_id": "r2"})]], before_auth=[RFQ]) as server:
+        messages, gaps = await run_feed(server, lambda m, g: len(m) == 2)
+    assert [json.loads(p)["rfq_id"] for p, _ in messages] == ["r1", "r2"]
+    assert gaps == [] and len(server.received) == 1
+
+
+async def test_login_refused_after_early_requests_still_stops_the_feed():
+    async with MockRfqServer([], accept_auth=False, before_auth=[RFQ]) as server:
+        with pytest.raises(AuthFailed, match="invalid credentials"):
+            await run_feed(server, lambda m, g: False)
+    assert len(server.received) == 1
