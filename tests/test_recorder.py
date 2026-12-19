@@ -171,7 +171,7 @@ def test_the_number_of_skipped_requests_is_recorded(world, store, clock):
     sampled(world, store, clock, share=0.25, minutes=1)
     (volume,) = store.db.execute("SELECT payload FROM raw_messages WHERE kind = 'feed_volume'").fetchone()
     assert json.loads(volume) == {"start_ms": 1_000_000, "end_ms": 1_060_000, "share": 0.25,
-                                  "requests": 400, "trades": 400}
+                                  "requests": 400, "trades": 400, "keep_trades": False}
 
 
 def test_without_sampling_everything_is_saved(world, store, clock):

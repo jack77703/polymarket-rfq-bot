@@ -108,8 +108,14 @@ async def _record_live(db: Path, share: float, keep_trades: bool) -> None:
 
     reporter = asyncio.create_task(report())
     recording = asyncio.create_task(recorder.run(feed, catalog_every_s=1800))
-    for stop in (signal.SIGINT, signal.SIGTERM):  # stop cleanly, so nothing that waits in memory is lost
-        asyncio.get_running_loop().add_signal_handler(stop, recording.cancel)
+    stopping = []
+
+    def stop() -> None:  # a second Ctrl-C must not interrupt saving what still waits in memory
+        if not stopping:
+            stopping.append(recording.cancel())
+
+    for name in (signal.SIGINT, signal.SIGTERM):
+        asyncio.get_running_loop().add_signal_handler(name, stop)
     try:
         await recording
     except asyncio.CancelledError:

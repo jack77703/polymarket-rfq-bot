@@ -1,12 +1,16 @@
 """Recording every trade with its request, next to a random sample of all requests."""
 
+import asyncio
 import json
 
+import httpx
 import pytest
 
-from rfqbot.recorder import HOLD_MS, OPEN_RFQ_MS, Recorder
+from rfqbot.config import DEFAULT
+from rfqbot.recorder import HOLD_MS, OPEN_RFQ_MS, UNUSED_MS, Recorder
 from rfqbot.sources.generator import MockWorld
 from rfqbot.sources.normalize import NORMALIZERS
+from rfqbot.sources.rfq_ws import RecorderFailed
 from rfqbot.store.events import EventStore
 from rfqbot.types import LegPrice, MarketInfo, MarketTrade, RfqReceived
 
@@ -140,7 +144,7 @@ async def test_prices_are_followed_before_a_game_and_dropped_once_it_starts(s):
     assert tokens <= s.stream.wanted
     start = s.recorder.info[s.legs[0]].start_ms
     s.clock.ms = start
-    s.recorder.drop_started()
+    s.recorder.drop_unneeded()
     assert not tokens & s.stream.wanted
     s.send("RFQ_REQUEST", rfq="in play", at=start + 1)
     assert not tokens & s.stream.wanted
@@ -152,6 +156,120 @@ async def test_prices_of_saved_legs_are_still_polled_during_the_game(s):
     s.recorder.flush(T + 1_000 + HOLD_MS)
     start = s.recorder.info[s.legs[0]].start_ms
     s.clock.ms = start + 60_000
-    await s.recorder.poll_in_play()
+    s.recorder.drop_unneeded()
+    await s.recorder.poll_unfollowed()
     s.recorder.flush(start + 60_000 + HOLD_MS)
     assert {e.leg_id for e in s.events(LegPrice) if e.recv_ms == start + 60_000} >= set(s.legs)
+
+
+async def test_a_failed_write_is_not_skipped(s, monkeypatch):
+    """Otherwise the message is lost, while later ones are saved and hide the gap."""
+    s.send("RFQ_TRADE", rfq="a")
+    s.send("RFQ_TRADE", rfq="b", at=T + 1)
+    good = s.store.record
+    monkeypatch.setattr(s.store, "record", lambda *a: (_ for _ in ()).throw(OSError("locked")))
+    with pytest.raises(RecorderFailed):
+        s.recorder.flush()
+    monkeypatch.setattr(s.store, "record", good)
+    s.recorder.flush()
+    assert [e.rfq_id for e in s.events(MarketTrade)] == ["a", "b"]
+
+
+async def test_nothing_is_saved_after_a_failed_write(s, monkeypatch):
+    class Feed:
+        async def run(self):
+            s.send("RFQ_TRADE", rfq="a")
+            raise RecorderFailed("disk full")
+
+    s.stream.run = lambda: asyncio.sleep(60)
+    with pytest.raises(RecorderFailed):
+        await s.recorder.run(Feed())
+    assert s.events(MarketTrade) == []
+
+
+async def test_a_trade_at_the_last_moment_the_engine_accepts_keeps_its_request(s):
+    last = 400 + DEFAULT.accept_window_ms + DEFAULT.expiry_grace_ms
+    s.send("RFQ_REQUEST")
+    s.recorder.flush(T + last)
+    s.send("RFQ_TRADE", at=T + last)
+    s.recorder.flush()
+    assert len(s.events(RfqReceived)) == 1
+
+
+async def test_a_trade_with_a_broken_id_does_not_stop_the_recorder(s):
+    s.send("RFQ_TRADE", rfq=["not", "text"])
+    s.recorder.flush()
+    (row,) = s.store.db.execute("SELECT payload FROM raw_messages").fetchall()
+    assert "not" in row[0]
+
+
+async def test_markets_missing_from_the_catalog_are_fetched_for_every_request(tmp_path):
+    s = Setup(tmp_path / "e.db")  # catalog never loaded
+    s.send("RFQ_REQUEST")
+    await s.recorder.fetch_missing()
+    assert {s.world.token(x) for x in s.legs} <= s.stream.wanted
+    s.world.offline = True
+    s.send("RFQ_REQUEST", rfq="r2", legs=["made up", *s.legs])
+    with pytest.raises(httpx.HTTPError):
+        await s.recorder.fetch_missing()
+    s.store.close()
+
+
+async def test_markets_nobody_asks_about_anymore_are_dropped(s):
+    s.send("RFQ_REQUEST")
+    s.clock.ms = T + UNUSED_MS
+    s.recorder.drop_unneeded()
+    assert s.stream.wanted
+    s.clock.ms = T + UNUSED_MS + OPEN_RFQ_MS + 1
+    s.recorder.drop_unneeded()
+    assert not s.stream.wanted
+
+
+async def test_prices_already_polled_survive_a_later_failure(s, monkeypatch):
+    s.send("RFQ_REQUEST")
+    s.send("RFQ_REQUEST", rfq="r2", legs=s.world.leg_ids(game=1)[:2])
+    s.send("RFQ_TRADE", at=T + 1_000)
+    s.send("RFQ_TRADE", rfq="r2", at=T + 1_000)
+    s.recorder.flush()
+    s.stream.wanted.clear()
+    monkeypatch.setattr("rfqbot.recorder.BOOKS_PER_CALL", 1)
+    good, calls = s.world.books, []
+
+    async def fail_second(tokens):
+        calls.append(tokens)
+        if len(calls) == 2:
+            raise httpx.ReadTimeout("slow")
+        return await good(tokens)
+
+    s.world.books = fail_second
+    s.clock.ms = T + 50_000
+    with pytest.raises(httpx.HTTPError):
+        await s.recorder.poll_unfollowed()
+    s.recorder.flush()
+    assert len([e for e in s.events(LegPrice) if e.recv_ms == T + 50_000]) == 1
+
+
+def test_a_recording_without_every_trade_cannot_be_continued_with_them(tmp_path):
+    """Rates compare all trades with the whole feed, so one file must not mix both ways of recording."""
+    for first in (True, False):
+        path = tmp_path / f"{first}.db"
+        store = EventStore(path, NORMALIZERS)
+        Recorder(store, MockWorld(seed=1), "live", share=0.01, keep_trades=first)._record(
+            "feed_volume", {"requests": 1, "trades": 1, "keep_trades": first}, T)
+        Recorder(store, MockWorld(seed=1), "live", share=0.01, keep_trades=first)
+        with pytest.raises(RecorderFailed, match="new file"):
+            Recorder(store, MockWorld(seed=1), "live", share=0.01, keep_trades=not first)
+        store.close()
+
+
+async def test_winner_markets_of_sampled_requests_stay_followed(s):
+    """Pricing needs the winner market of a game even when the request does not name it."""
+    s.recorder.share = 1.0
+    winners = set(s.recorder.winners[s.recorder.info[s.legs[0]].event_id])
+    leg = next(x for x in s.world.leg_ids(game=0) if x not in winners)
+    now = s.recorder.info[leg].start_ms - 3_600_000
+    s.send("RFQ_REQUEST", legs=[leg], at=now)
+    s.recorder._follow([leg, *winners], now)
+    s.clock.ms = now + 60_000
+    s.recorder.drop_unneeded()
+    assert {s.world.token(x) for x in (leg, *winners)} <= s.stream.wanted

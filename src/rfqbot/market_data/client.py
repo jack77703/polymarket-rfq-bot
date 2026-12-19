@@ -38,9 +38,12 @@ class PolymarketClient:
         self.http = httpx.AsyncClient(timeout=10, headers={"User-Agent": "paper-rfq-bot"})
 
     async def _get(self, url: str, params) -> dict:
+        return await self._retried(lambda: self.http.get(url, params=params))
+
+    async def _retried(self, send: Callable) -> dict | list:
         for attempt in range(4):
             try:
-                reply = await self.http.get(url, params=params)
+                reply = await send()
             except httpx.TransportError:
                 if attempt == 3:
                     raise
@@ -78,9 +81,7 @@ class PolymarketClient:
         out = []
         for i in range(0, len(tokens), 100):
             body = [{"token_id": t} for t in tokens[i : i + 100]]
-            reply = await self.http.post(f"{CLOB}/books", json=body)
-            reply.raise_for_status()
-            out += reply.json()
+            out += await self._retried(lambda body=body: self.http.post(f"{CLOB}/books", json=body))
         return out
 
     async def event_by_slug(self, slug: str) -> list[dict]:

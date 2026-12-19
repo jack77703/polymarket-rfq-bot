@@ -25,9 +25,11 @@ MARKET_FIELDS = (
 )
 OPEN_RFQ_MS = 11_000  # a quote can still matter for the 10 s acceptance window plus 1 s last look
 VOLUME_EVERY_MS = 60_000
-IN_PLAY_EVERY_S = 300
+UNFOLLOWED_EVERY_S = 300
 QUIET_PRICE_EVERY_MS = 60_000  # outside open RFQs, prices are only needed to value positions
-HOLD_MS = 131_000  # a trade can be reported this long after its request, the same limit the engine uses
+HOLD_MS = 135_000  # longer than the engine waits for a trade, which is 131 s after the request's deadline
+UNUSED_MS = 2 * 3_600_000  # stop following a market nobody has asked about for this long
+BOOKS_PER_CALL, SETTLEMENTS_PER_CALL, MARKETS_PER_CALL = 100, 20, 25
 
 
 @dataclass(slots=True)
@@ -53,6 +55,8 @@ class Recorder:
         self.keep_trades = keep_trades
         self.waiting: deque[Waiting] = deque()
         self.requests: dict[str, tuple[int, list[str]]] = {}  # waiting requests outside the sample
+        self.missing: set[str] = set()  # legs we know nothing about
+        self.looked_up: set[str] = set()
         self.traded: dict[str, int] = {}  # those of them that traded, and when
         self.traded_open: dict[str, list[tuple[int, int]]] = defaultdict(list)  # leg to when they were open
         self.share, self.volume, self.volume_start = share, Counter(), None
@@ -64,11 +68,19 @@ class Recorder:
         self.winners: dict[str, set[str]] = {}  # game to the legs of its winner market
         self.open_until: dict[str, int] = {}
         self.maybe_open_until: dict[str, int] = {}  # the same for requests outside the sample
+        self.last_asked: dict[str, int] = {}  # when a request last needed this leg
         self.last_saved: dict[str, int] = {}
         self.saved_market: dict[str, str] = {}
         self.unsettled: dict[str, set[str]] = {}  # condition ID to leg IDs
         self.tasks: set[asyncio.Task] = set()
+        self._check_file()
         self._resume()
+
+    def _check_file(self) -> None:
+        """Rates compare every trade with the whole feed, so one file cannot mix both ways of recording."""
+        row = self.store.db.execute("SELECT payload FROM raw_messages WHERE kind = 'feed_volume' LIMIT 1").fetchone()
+        if row and json.loads(row[0]).get("keep_trades", False) != self.keep_trades:
+            raise RecorderFailed("this file was recorded with a different --keep-trades setting, so use a new file")
 
     def _resume(self) -> None:
         """After a restart, keep following every leg that has not settled."""
@@ -111,11 +123,12 @@ class Recorder:
     def flush(self, now: int | None = None) -> None:
         """Write what has waited long enough, or everything when no time is given."""
         while self.waiting and (now is None or self.waiting[0].recv_ms <= now - HOLD_MS):
-            item = self.waiting.popleft()
-            if item.request is not None:
-                self.requests.pop(item.request, None)
+            item = self.waiting[0]
             if self._is_wanted(item):
                 self._write(item)
+            self.waiting.popleft()  # only now, so a failed write is never skipped
+            if item.request is not None:
+                self.requests.pop(item.request, None)
         if now is not None:
             for rfq_id in [k for k, ms in self.traded.items() if ms <= now - 2 * HOLD_MS]:
                 del self.traded[rfq_id]
@@ -136,7 +149,7 @@ class Recorder:
         self.volume_start = self.volume_start or recv_ms
         if recv_ms - self.volume_start >= VOLUME_EVERY_MS:
             self._save("feed_volume", {"start_ms": self.volume_start, "end_ms": recv_ms, "share": self.share,
-                                       "requests": self.volume["RFQ_REQUEST"], "trades": self.volume["RFQ_TRADE"]})
+                                       "requests": self.volume["RFQ_REQUEST"], "trades": self.volume["RFQ_TRADE"], "keep_trades": self.keep_trades})
             self.volume, self.volume_start = Counter(), recv_ms
         self.volume[kind] += 1
 
@@ -161,7 +174,9 @@ class Recorder:
         if not sampled:
             self._hold(message, payload, legs, recv_ms, conn_id)
             return
-        ready = [leg for leg in self._with_siblings(legs) if self._is_fresh(leg, recv_ms)]
+        needed = self._with_siblings(legs)
+        self.last_asked.update(dict.fromkeys(needed, recv_ms))
+        ready = [leg for leg in needed if self._is_fresh(leg, recv_ms)]
         self._save("rfq_ws", payload, recv_ms, conn_id, legs=tuple(self._known(leg) for leg in ready))
         if not legs:
             return
@@ -173,16 +188,20 @@ class Recorder:
     def _hold(self, message: dict, payload: str, legs: list[str], recv_ms: int, conn_id: str) -> None:
         """A message outside the sample. A request is written only if it trades, with the prices known right now."""
         rfq_id = message.get("rfq_id")
-        if message["type"] == "RFQ_TRADE":
+        if not isinstance(rfq_id, str):
+            self._save("rfq_ws", payload, recv_ms, conn_id)  # malformed, so keep it for inspection
+        elif message["type"] == "RFQ_TRADE":
             self.traded[rfq_id] = recv_ms
             if rfq_id in self.requests:
                 start, watched = self.requests[rfq_id]
                 for leg in watched:
                     self.traded_open[leg].append((start, start + OPEN_RFQ_MS))
             self._save("rfq_traded", payload, recv_ms, conn_id)
-        elif legs and isinstance(rfq_id, str) and rfq_id not in self.requests:
+        elif legs and rfq_id not in self.requests:
+            self.missing.update(x for x in legs if x not in self.info and x not in self.looked_up)
             watched = [leg for leg in self._with_siblings(legs) if leg in self.info]
             self.requests[rfq_id] = recv_ms, watched
+            self.last_asked.update(dict.fromkeys(watched, recv_ms))
             self._save("rfq_traded", payload, recv_ms, conn_id, legs=tuple(self._known(x) for x in watched),
                        request=rfq_id)
             for leg in watched:
@@ -278,21 +297,37 @@ class Recorder:
             elif now <= self.maybe_open_until.get(leg, 0):
                 self._save_leg(leg, open_leg=leg)
 
-    def drop_started(self) -> None:
-        """Games under way send most of the price updates, and the bot never quotes on them."""
-        if self.stream:
-            now = self.now_ms()
-            self.stream.remove({token for token in self.stream.wanted
-                                if (leg := self.legs_of_token.get(token)) and self._has_started(leg, now)})
+    async def fetch_missing(self) -> None:
+        """Look up markets that are newer than the catalog, once each."""
+        legs = sorted(self.missing)[:MARKETS_PER_CALL]
+        if not legs:
+            return
+        for market in await self.client.markets_by_legs(legs):
+            self.learn(market)
+        self.missing.difference_update(legs)
+        self.looked_up.update(legs)
+        self._follow([x for x in legs if x in self.info], self.now_ms())
 
-    async def poll_in_play(self) -> None:
-        """Prices during a game are only needed to value open positions."""
-        now = self.now_ms()
+    def drop_unneeded(self) -> None:
+        """Games under way send most of the price updates, and the bot never quotes on them."""
+        if not self.stream:
+            return
+        now, drop = self.now_ms(), set()
+        for token in self.stream.wanted:
+            leg = self.legs_of_token.get(token)
+            if leg and (self._has_started(leg, now) or now - self.last_asked.get(leg, 0) > UNUSED_MS):
+                drop.add(token)
+        self.stream.remove(drop)
+
+    async def poll_unfollowed(self) -> None:
+        """Saved legs the stream no longer follows. Their prices are only needed to value open positions."""
         legs = {self.info[x].token_id: x for group in self.unsettled.values() for x in group
-                if x in self.info and self._has_started(x, now)}
-        for book in await self.client.books(sorted(legs)):
-            self.books.apply(book, self.now_ms())
-            self._save_leg(legs[book["asset_id"]])
+                if x in self.info and self.info[x].token_id not in self.stream.wanted}
+        tokens = sorted(legs)
+        for i in range(0, len(tokens), BOOKS_PER_CALL):
+            for book in await self.client.books(tokens[i : i + BOOKS_PER_CALL]):
+                self.books.apply(book, self.now_ms())
+                self._save_leg(legs[book["asset_id"]])
 
     async def poll_settlements(self) -> None:
         now, waiting = self.now_ms(), self.unsettled
@@ -300,11 +335,13 @@ class Recorder:
             waiting = [c for c, legs in waiting.items()
                        if any(x not in self.info or self.info[x].start_ms is None or self._has_started(x, now)
                               for x in legs)]
-        rows = await self.client.resolutions(sorted(waiting))
-        for condition, payouts in resolved_payouts(rows).items():
-            for leg in sorted(self.unsettled.pop(condition, ())):
-                index = self.info[leg].outcome_index if leg in self.info else int(leg) % 2
-                self._save("settlement", {"leg_id": leg, "payout_e6": payouts[index]})
+        waiting = sorted(waiting)
+        for i in range(0, len(waiting), SETTLEMENTS_PER_CALL):
+            rows = await self.client.resolutions(waiting[i : i + SETTLEMENTS_PER_CALL])
+            for condition, payouts in resolved_payouts(rows).items():
+                for leg in sorted(self.unsettled.pop(condition, ())):
+                    index = self.info[leg].outcome_index if leg in self.info else int(leg) % 2
+                    self._save("settlement", {"leg_id": leg, "payout_e6": payouts[index]})
 
     # Running
 
@@ -342,9 +379,9 @@ class Recorder:
         jobs = [feed.run(), self._every(settle_every_s, self.poll_settlements), self._watch_tasks(),
                 self._every(catalog_every_s, self.load_catalog)]
         if self.stream:
-            jobs += [self.stream.run(), self._every(60, self._drop_started), self._every(IN_PLAY_EVERY_S, self.poll_in_play)]
+            jobs += [self.stream.run(), self._every(60, self._drop_unneeded), self._every(UNFOLLOWED_EVERY_S, self.poll_unfollowed)]
         if self.keep_trades:
-            jobs.append(self._flush_forever())
+            jobs += [self._flush_forever(), self._every(1, self.fetch_missing)]
         tasks = [asyncio.create_task(job) for job in jobs]
         try:
             done, _ = await asyncio.wait(tasks, return_when=asyncio.FIRST_COMPLETED)
@@ -353,11 +390,12 @@ class Recorder:
         finally:
             for task in tasks:
                 task.cancel()
-            await asyncio.gather(*tasks, return_exceptions=True)
-            self.flush()
+            results = await asyncio.gather(*tasks, return_exceptions=True)
+            if not any(isinstance(x, RecorderFailed) for x in results):  # after a failed write, leave a visible gap
+                self.flush()
 
-    async def _drop_started(self) -> None:
-        self.drop_started()
+    async def _drop_unneeded(self) -> None:
+        self.drop_unneeded()
 
     async def _flush_forever(self) -> None:
         while True:

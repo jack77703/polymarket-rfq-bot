@@ -72,6 +72,24 @@ async def test_book_stream_waits_longer_unless_the_connection_was_stable(monkeyp
     assert waits[:3] == expected
 
 
+async def test_order_book_requests_are_retried(monkeypatch):
+    calls = []
+
+    async def no_wait(_):
+        pass
+
+    async def post(url, json):
+        calls.append(url)
+        if len(calls) == 1:
+            raise httpx.ReadTimeout("slow")
+        return httpx.Response(429 if len(calls) == 2 else 200, json=[{"asset_id": "t"}], request=httpx.Request("POST", url))
+
+    monkeypatch.setattr(module.asyncio, "sleep", no_wait)
+    client = module.PolymarketClient()
+    monkeypatch.setattr(client.http, "post", post)
+    assert await client.books(["t"]) == [{"asset_id": "t"}] and len(calls) == 3
+
+
 async def test_book_stream_stops_following_removed_tokens(monkeypatch):
     got, stream = [], module.BookStream(lambda message: None, lambda tokens: None)
 
