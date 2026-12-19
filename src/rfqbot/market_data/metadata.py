@@ -1,6 +1,7 @@
 """Turns Polymarket's market records into one MarketInfo per leg."""
 
 import json
+import re
 from datetime import datetime
 
 from rfqbot.config import DEFAULT, Config
@@ -52,10 +53,23 @@ def _claim(market: dict, outcome: str, index: int, bet_type: str) -> tuple[str, 
     return outcome, False, line if line is None or index == 0 else -line
 
 
+def game_key(market: dict) -> str | None:
+    """Names the game a sports market belongs to, or None.
+
+    One game is spread over several Polymarket events, such as epl-cry-mun-2026-12-13-total-corners. Their slugs
+    share everything up to the date. The game ID alone is not enough, because corner markets and some winner
+    markets do not have one.
+    """
+    event = (market.get("events") or [{}])[0]
+    if market.get("sportsMarketType") and (dated := re.match(r".+?\d{4}-\d{2}-\d{2}", event.get("slug") or "")):
+        return dated[0]
+    return str(event["gameId"]) if event.get("gameId") else None
+
+
 def parse_gamma_market(market: dict, seq: int, recv_ms: int, source: str) -> list[MarketInfo]:
     event = (market.get("events") or [{}])[0]
-    game_id = event.get("gameId")
-    event_id = f"game:{game_id}" if game_id else str(event.get("id") or market["conditionId"])
+    game = game_key(market)
+    event_id = f"game:{game}" if game else str(event.get("id") or market["conditionId"])
     tags = tuple(t["slug"] for t in market.get("tags") or [])
     bet_type = market.get("sportsMarketType") or ""
     tokens = _list(market.get("clobTokenIds"))

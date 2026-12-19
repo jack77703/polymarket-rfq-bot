@@ -64,15 +64,24 @@ def test_unsettled_and_split_markets_are_skipped():
     assert pick_markets([market("totals", 2.5, prices=("0.5", "0.5"))]) == ([], [])
 
 
-def test_saved_rows_become_resolved_legs(tmp_path):
+def saved_game(**extra):
     rows = []
     for m, price in ((market("moneyline", title="A"), 0.5), (market("moneyline", title="Draw (A vs. B)", prices=("0", "1")), 0.26),
                      (market("moneyline", title="B", prices=("0", "1")), 0.24), (market("totals", 2.5), 0.55)):
         rows.append({"game_id": 7, "sport": "soccer", "start_ms": 1_000_000, "known_ms": 8_000_000, "price": price,
-                     "price_ms": 940_000, "market": m})
-    path = tmp_path / "soccer.jsonl"
-    path.write_text("\n".join(json.dumps(r) for r in rows) + "\n")
+                     "price_ms": 940_000, "market": m} | extra)
+    return "\n".join(json.dumps(r) for r in rows) + "\n"
+
+
+def test_saved_rows_become_resolved_legs(tmp_path):
+    (tmp_path / "soccer.jsonl").write_text(saved_game())
     assert len(read_rows(tmp_path)) == 4
     legs = load_history(tmp_path)
     assert legs and all(x.event_id == "game:7" and x.known_ms == 8_000_000 for x in legs)
     assert {x.price_age_ms for x in legs} == {60_000}
+
+
+def test_a_saved_game_has_the_same_name_as_in_recorded_data(tmp_path):
+    """Otherwise a game found in both places would count twice in the correlation fit."""
+    (tmp_path / "soccer.jsonl").write_text(saved_game(slug="epl-cry-mun-2026-12-13-more-markets"))
+    assert {x.event_id for x in load_history(tmp_path)} == {"game:epl-cry-mun-2026-12-13"}

@@ -132,7 +132,18 @@ def _open_log(db: Path):
 
     if not db.exists():
         raise SystemExit(f"{db} does not exist. Record something first, or run `uv run rfqbot demo`.")
+    if db.name.endswith(".jsonl.gz"):
+        from rfqbot.store.archive import load_archive
+
+        return load_archive(db, NORMALIZERS)
     return EventStore(db, NORMALIZERS)
+
+
+def _archive(args) -> None:
+    from rfqbot.store.archive import save_archive
+
+    save_archive(_open_log(args.db), args.out)
+    print(f"Saved {args.out} ({args.out.stat().st_size / 1e6:.1f} MB)")
 
 
 def _run(args) -> None:
@@ -208,6 +219,25 @@ def _fetch_history(args) -> None:
     from rfqbot.market_data.history import fetch_all
 
     asyncio.run(fetch_all(args.out, args.max_games, args.leagues))
+
+
+def _fetch_trades(args) -> None:
+    """Sample real combo trades from the blockchain, evenly over the chosen days."""
+    from rfqbot.sources.chain import PolygonRpc, fetch_combo_trades, sample_windows, write_csv
+
+    async def fetch() -> list[dict]:
+        rpc, now = PolygonRpc(), int(time.time())
+        first = await rpc.block_at(now - round(args.from_days * 86_400))
+        last = await rpc.block_at(now - round(args.to_days * 86_400))
+        a_day = (last - first) / (args.from_days - args.to_days)
+        return await fetch_combo_trades(rpc, sample_windows(first, last, args.windows, args.blocks), round(3 * a_day))
+
+    if not args.from_days > args.to_days >= 0:
+        raise SystemExit("--from-days must be larger than --to-days")
+    rows = asyncio.run(fetch())
+    write_csv(args.out, rows)
+    print(f"Saved {len(rows):,} combo trades to {args.out}")
+    print(f"Next: uv run rfqbot import-dune {args.out}")
 
 
 def _import_dune(args) -> None:
@@ -297,13 +327,25 @@ def main(argv: list[str] | None = None) -> int:
     history.add_argument("--leagues", nargs="*")
     history.set_defaults(run=_fetch_history)
 
-    dune = commands.add_parser("import-dune", help="import real past combo trades from a Dune CSV export")
+    chain = commands.add_parser("fetch-trades", help="download a sample of real combo trades from the blockchain")
+    chain.add_argument("--from-days", type=float, default=6, help="oldest trades, in days ago (minute prices last about 7)")
+    chain.add_argument("--to-days", type=float, default=1, help="newest trades, in days ago")
+    chain.add_argument("--windows", type=int, default=160, help="number of evenly spaced samples")
+    chain.add_argument("--blocks", type=int, default=100, help="blocks in each sample, about 1.5 seconds each")
+    chain.add_argument("--out", type=Path, default=Path("sample_data/onchain/combo_trades.csv"))
+    chain.set_defaults(run=_fetch_trades)
+    dune = commands.add_parser("import-dune", help="import real past combo trades from fetch-trades or a Dune CSV export")
     dune.add_argument("csv", type=Path)
     dune.add_argument("--db", type=Path, default=Path("data/dune.db"))
     dune.set_defaults(run=_import_dune)
 
+    archive = commands.add_parser("archive", help="save an event log as one small file that can be shared")
+    archive.add_argument("--db", type=Path, default=Path("data/events.db"))
+    archive.add_argument("--out", type=Path, default=Path("data/events.jsonl.gz"))
+    archive.set_defaults(run=_archive)
+
     report = commands.add_parser("report", help="backtest a recorded event log and write the report")
-    report.add_argument("--db", type=Path, default=Path("data/events.db"))
+    report.add_argument("--db", type=Path, default=Path("data/events.db"), help="an event log, or a file from archive")
     report.add_argument("--out", type=Path, default=Path("reports/latest"))
     report.set_defaults(run=_report)
 

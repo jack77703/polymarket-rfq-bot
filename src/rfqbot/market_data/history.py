@@ -77,6 +77,7 @@ async def fetch_league(client: PolymarketClient, tag: str, out: Path, max_games:
     have = {r["game_id"] for r in _read(path)}
     oldest = time.time() - days * 86_400
     games: dict[int, list[dict]] = defaultdict(list)
+    slugs: dict[int, str] = {}
     cursor, reached_end = None, False
     while not reached_end:
         params = {"limit": 50, "closed": "true", "tag_slug": tag, "order": "startTime", "ascending": "false"}
@@ -86,6 +87,7 @@ async def fetch_league(client: PolymarketClient, tag: str, out: Path, max_games:
         for event in page["events"]:
             if event.get("gameId"):
                 games[event["gameId"]] += event.get("markets") or []
+                slugs.setdefault(event["gameId"], event.get("slug", ""))
         starts = [m["gameStartTime"] for e in page["events"] for m in e.get("markets") or [] if m.get("gameStartTime")]
         new = page.get("next_cursor")
         reached_end = (not new or new == cursor or len(games) > max_games + 5
@@ -108,7 +110,7 @@ async def fetch_league(client: PolymarketClient, tag: str, out: Path, max_games:
             if line := await balanced_line(totals, price):
                 chosen.append(line)
             rows = [{
-                "game_id": game_id, "sport": sport, "start_ms": int(_seconds(m["gameStartTime"]) * 1000),
+                "game_id": game_id, "slug": slugs[game_id], "sport": sport, "start_ms": int(_seconds(m["gameStartTime"]) * 1000),
                 "known_ms": int(_seconds(m["closedTime"]) * 1000), "price": found[0], "price_ms": found[1] * 1000,
                 "market": {k: m.get(k) for k in KEEP},
             } for m, found in chosen if found]
@@ -136,7 +138,7 @@ def load_history(folder: Path) -> list:
 
     results = []
     for row in read_rows(folder):
-        game = {"id": row["game_id"], "gameId": row["game_id"]}
+        game = {"id": row["game_id"], "gameId": row["game_id"], "slug": row.get("slug", "")}
         market = {**row["market"], "events": [game], "tags": [{"slug": "sports"}, {"slug": row["sport"]}]}
         info = parse_gamma_market(market, 0, 0, "history")[0]
         won = float(json.loads(market["outcomePrices"])[0]) == 1

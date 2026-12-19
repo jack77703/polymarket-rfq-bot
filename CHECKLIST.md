@@ -1,0 +1,54 @@
+# Assignment checklist
+
+Each requirement, where it is built, and how to check it. "Partly" means it works but something could not be shown on real data.
+
+## 1. RFQ listener and storage
+
+| Requirement | Status | Where | Evidence |
+|---|---|---|---|
+| Listen for new RFQs and lifecycle updates | Partly | `sources/rfq_ws.py`, `recorder.py` | Works on a local mock feed. Not yet connected to the live feed |
+| Reconnect safely after a disconnect | Done | `sources/rfq_ws.py` | `tests/sources/test_rfq_ws.py`: drops, frozen connections, sleep, refused logins. Every outage is recorded |
+| Store raw messages and normalized records | Done | `store/events.py` | Raw rows cannot be changed or deleted, and all other tables can be rebuilt from them |
+| RFQs, legs, timestamps | Done | `events.db` | Tables `rfqs`, `rfq_legs` |
+| Draft quote revisions | Done | `decisions.db` | Table `quotes`, one row per revision, with the reason |
+| Cancellations | Done | `decisions.db` | Our own drafts only. The feed does not report other makers' cancellations |
+| Expirations | Done | `decisions.db` | Inferred when no trade is reported in time. The feed does not send them |
+| Executions | Done | `events.db` | Table `market_trades`, with 5,861 real ones in `sample_data/onchain` |
+| Settlements | Done | `events.db` | Table `settlements`, from Polymarket's resolution data |
+
+## 2. Pricing and correlation
+
+| Requirement | Status | Where | Evidence |
+|---|---|---|---|
+| Fair probability for every leg | Done | `pricing/legs.py` | Shown by `rfqbot explain` and in each report's example |
+| Model dependence between legs | Done | `pricing/scores.py`, `latent.py`, `combo.py` | Beats multiplying the legs on 580 real soccer games. No proven gain for NFL, college football or NBA |
+| Explain how correlations are estimated | Done | README, "How correlations are estimated" | Fitted values and ranges are in each report |
+| Fair price, quoted price, size, expected edge | Done | `pricing/quote.py`, `risk/limits.py` | 75% to 80% of real trades were within 1 cent of our fair price |
+| Short explanation of each adjustment | Done | `pricing/quote.py` | `rfqbot explain <rfq_id>`. The steps add up exactly to the quote |
+
+## 3. Inventory and risk, with $50,000
+
+| Requirement | Status | Where | Evidence |
+|---|---|---|---|
+| Pending and executed exposure by market and event | Done | `risk/portfolio.py` | Tracked apart, with limits on their sum |
+| Total portfolio risk | Done | `risk/scenario.py` | Average loss in the worst 1% of 10,000 simulated outcomes, with and without correlation |
+| Widen, skew, reduce, reject as inventory grows | Done | `pricing/quote.py`, `risk/limits.py` | From 50%, 50%, 75% and 100% of a limit. `test_no_limit_is_ever_exceeded_by_random_requests` |
+
+## 4. Backtest
+
+| Requirement | Status | Where | Evidence |
+|---|---|---|---|
+| Replay the collected dataset | Partly | `backtest/replay.py` | Replays 5,861 real trades. Requests that nobody filled need the live feed, so those are simulated |
+| No future information | Done | `engine/engine.py` | `test_changing_future_results_changes_no_earlier_decision`, `test_decisions_before_a_cutoff_match_the_full_replay` |
+| RFQs received, quoted, rejected, expired, executed | Done | Reports | Expired comes from the simulation only |
+| Quote and execution rates | Partly | Reports | Quote rate on real trades. Execution rate from the simulation only |
+| Expected and realized P&L | Done | Reports | Real trades: expected $357, realized -$2,410 (sample B) |
+| Maximum downswing and upswing | Done | Reports | Real trades: $2,665 and $647 (sample B) |
+| Inventory and correlated exposure over time | Done | Reports | Four charts, each with its CSV file |
+| Results by market type and combo size | Done | Reports | |
+| Sensitivity to correlation | Done | Reports | Same trades repriced, and the whole backtest rerun |
+
+## What is left
+
+The three "Partly" rows have one cause: recording the live feed needs a Polymarket API login from a place where its terms allow it.
+The steps are `rfqbot setup-credentials`, `rfqbot check-live`, then `rfqbot record`. No code is missing.

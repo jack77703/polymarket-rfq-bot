@@ -8,6 +8,7 @@ from pathlib import Path
 from rfqbot.backtest.calibration import compare
 from rfqbot.backtest.charts import bar_chart, line_chart, money
 from rfqbot.backtest.metrics import Swing, compute
+from rfqbot.backtest.real_trades import fills_by_gap, load_resolved, price_check
 from rfqbot.backtest.replay import replay
 from rfqbot.backtest.sensitivity import full_rerun, same_trades
 from rfqbot.config import Config
@@ -21,7 +22,7 @@ SOURCES = {
              ("Real requests and trades recorded by this bot. Fills are estimates, because the bot never sends quotes.")),
     "dune": ("Past Polymarket combo trades",
              ("Real trades from the blockchain. Only requests that traded are on record, so quote and execution rates "
-              "cannot be measured here.")),
+              "cannot be measured here. Leg prices are one-minute prices, because past order books are not public.")),
     "generated": ("Simulated data",
                   ("Simulated games, prices and requests. This proves the system works end to end. It says nothing about "
                    "profit on the real market.")),
@@ -187,6 +188,10 @@ def _section(events: EventStore, store: DecisionStore, cfg: Config, out: Path, s
         parts.append("<p class='soft'>\"No correlation\" shuffles every leg's outcomes separately. It can be higher or lower, "
                      "because links between legs add risk to some positions and offset others.</p>")
 
+    if source in ("live", "dune"):
+        parts.append(_real_prices(out, source, price_check(store, base_run.run, load_resolved(events, source)),
+                                  fills_by_gap(store, base_run.run)))
+
     names = {"market_type": "Results by market type", "bet_type": "Results by bet type",
              "combo_size": "Results by combo size", "same_game": "Same game against separate games"}
     parts += [f"<h3>{names[k]}</h3>{_breakdown(rows)}" for k, rows in m["breakdowns"].items()]
@@ -219,6 +224,31 @@ def _section(events: EventStore, store: DecisionStore, cfg: Config, out: Path, s
         parts.append("<p>No game had two settled legs yet, so defaults were used.</p>")
     parts.append("<h3>Example quote</h3>" + _example(events, store, base_run.run) + "</section>")
     return "".join(parts)
+
+
+def _real_prices(out: Path, source: str, rows: list[dict], gaps: list[dict]) -> str:
+    if not rows:
+        return ""
+    with open(out / f"{source}_price_check.csv", "w", newline="") as f:
+        writer = csv.DictWriter(f, rows[0].keys())
+        writer.writeheader()
+        writer.writerows(rows)
+    return ("<h3>Our prices against real trades and real results</h3><p>For every combo we quoted that is now decided. "
+            "\"Really paid\" is the average payout per $1 share, so a good price is close to it. Gain is how much closer our "
+            "price was to the results than multiplying the legs, in squared error. It is convincing only if its whole "
+            f"95% range is above zero. {_pct(rows[0]['within_1c'])} of these trades were within 1 cent of our fair price.</p>"
+            + _table(
+                ["Combos", "Number", "Events", "Really paid", "Our fair price", "Multiplied legs", "Traded at", "Gain",
+                 "95% range"],
+                [[r["group"], r["combos"], r["events"], *(f"{r[k]:.3f}" for k in ("paid", "ours", "multiplied", "traded")),
+                  f"{r['gain']:+.4f}", f"{r['gain_lo']:+.4f} to {r['gain_hi']:+.4f}"] for r in rows])
+            + f'<p class="soft">Data: <a href="{source}_price_check.csv">{source}_price_check.csv</a></p>'
+            + "<h3>Where our fills came from</h3><p>We win when our price beats the maker who really traded. If that maker "
+            "charged much more than our fair price, they may have known something we did not. Profit covers settled fills.</p>"
+            + _table(["The real maker charged over our fair price", "Combos", "Our fills", "Settled", "Expected P&L",
+                      "Realized P&L"],
+                     [[g["gap"], g["combos"], g["fills"], g["settled"], money(g["expected"]), money(g["realized"])]
+                      for g in gaps]))
 
 
 def _real_check(out: Path, rows: list[dict], cfg: Config, history) -> str:

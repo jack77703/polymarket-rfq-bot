@@ -22,7 +22,9 @@ uv run pytest               # run the tests
 | `rfqbot explain <rfq_id>` | Show each pricing step and the full history of one RFQ |
 | `rfqbot report` | Backtest a recorded event log and write the HTML report |
 | `rfqbot setup-credentials`, `check-live`, `record` | Connect to the real feed |
-| `rfqbot import-dune <csv>` | Import real past combo trades, using [this query](queries/combo_trades.sql) |
+| `rfqbot fetch-trades` | Download a sample of real combo trades from the Polygon blockchain. No account needed |
+| `rfqbot import-dune <csv>` | Add leg prices and results to those trades. Also accepts [this Dune query](queries/combo_trades.sql) |
+| `rfqbot archive` | Save an event log as one small file that can be shared |
 | `rfqbot fetch-history` | Download finished games for the correlation estimate |
 
 ## How it works
@@ -102,8 +104,39 @@ so the report compares expected with realized profit on our fills.
 
 ## Results
 
-The full report with charts is in [docs/sample_report/report.html](docs/sample_report/report.html). Download it and open it in a
-browser.
+Reports with charts, to download and open in a browser: [real trades](docs/reports/real_b/report.html),
+[real trades, first sample](docs/reports/real_a/report.html) and [simulated RFQs](docs/reports/simulated/report.html).
+[CHECKLIST.md](CHECKLIST.md) maps each requirement to its evidence.
+
+**Real combo trades.** 5,861 real trades from 12 to 18 December 2026, read from the Polygon blockchain, with the leg prices
+from just before each trade and the real results.
+
+| | Sample A | Sample B |
+|---|---|---|
+| Trades replayed | 2,973 | 2,888 |
+| Quoted | 1,434 (48%) | 1,356 (47%) |
+| Real trades within 1 cent of our fair price | 75% | 80% |
+| Our fills, settled | 119, 107 | 98, 90 |
+| Expected P&L on settled fills | $228 | $357 |
+| **Realized P&L** | **-$1,786** | **-$2,410** |
+| 95% range | -$3,928 to $216 | -$5,259 to -$310 |
+| Maximum downswing, upswing | $2,416, $398 | $2,665, $647 |
+
+**The bot would have lost money, and the reason is clear.** Its prices usually agree with the market. But a maker only wins the
+requests where it is cheaper than everyone else, and 197 of the 217 fills were ones where the real maker charged at least 2
+cents more than our fair price. Those makers probably had fresher information. This is adverse selection, and it costs more
+than the margin we charge. The correlation setting does not change this: the loss is similar in every sensitivity run.
+
+What I would try next, on new data: live order books instead of one-minute prices, so that wide or moving markets are refused;
+no quotes in the last minutes before a start; and a wider margin for esports and tennis, where the losses were largest. None of
+this was tuned on these results, because it would make the backtest look better than it is.
+
+Sample A exposed a bug: Polymarket gives no game ID to corner markets and some winner markets, so the bot treated them as separate
+games. Sample B was collected after finding it, from other time slots in the same week, to test the fix on unseen trades. In
+same-game combos the model beat multiplying the legs in sample A (95% range of the gain +0.0018 to +0.0303). Sample B points the
+same way but is not conclusive (-0.0018 to +0.0230).
+
+To repeat it offline: `uv run rfqbot report --db sample_data/onchain/trades_b.jsonl.gz --out reports/real`
 
 **Real games: does the correlation model help?** For 1,091 finished games we priced pairs of legs from pre-game prices and
 compared the forecasts with the results. The model used only games that had finished earlier.
@@ -138,7 +171,7 @@ P&L is mostly luck at this sample size, as the wide range shows.
 ## Known limits
 
 - **The live feed is untested.** The listener is tested against a mock server that drops, freezes, repeats and sends bad messages. It has
-  not yet logged in to Polymarket, so no real RFQs are in the results.
+  not yet logged in to Polymarket.
 - The feed does not publish expirations or cancellations by other makers. An RFQ counts as expired when no trade is reported
   within 131 seconds of its deadline. Cancellations are cancellations of our own drafts.
 - RFQs open during a disconnect are marked `UNKNOWN` and left out of the execution rate.
@@ -149,7 +182,11 @@ P&L is mostly luck at this sample size, as the wide range shows.
 - Pending quotes count in full toward every exposure limit, but at 35% toward the simulated worst-case limit.
 - Margins and limits are judgment calls, not fitted to real fills.
 - The topic correlation is a default. There was not enough settled political data to estimate it.
-- Past trades from Dune contain no unfilled requests, so they cannot give quote or execution rates.
+- The blockchain holds only requests that traded. Expiry and execution rates on real data need the live feed, so those come
+  from the simulation.
+- Past order books are not public, so real trades are priced from one-minute prices with an assumed uncertainty. The request time
+  is assumed to be 5 seconds before the trade.
+- Both real samples come from the same week, so they are not two independent tests.
 
 ## Layout
 

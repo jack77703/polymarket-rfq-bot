@@ -49,19 +49,19 @@ table{width:100%;border-collapse:collapse}th,td{text-align:left;vertical-align:t
 <rect x="140" y="698" width="320" height="60" rx="20" fill="var(--bg)"/><rect x="558" y="698" width="302" height="60"/>
 <g fill="currentColor" stroke="none" font-size="15" font-weight="600" text-anchor="middle">
 <text x="145" y="52">RFQ feed</text><text x="382" y="52">Order books</text><text x="618" y="52">Market list</text><text x="855" y="52">Results</text>
-<text x="500" y="178" font-size="17">Recorder</text><text x="500" y="298">events.db</text><text x="138" y="298">Simulator</text><text x="862" y="298">Dune import</text>
+<text x="500" y="178" font-size="17">Recorder</text><text x="500" y="298">events.db</text><text x="138" y="298">Simulator</text><text x="862" y="298">Past trades</text>
 <text x="140" y="477">Leg prices</text><text x="320" y="477">Combo price</text><text x="500" y="477">Risk check</text><text x="680" y="477">Draft quote</text><text x="860" y="477">Paper fill</text>
 <text x="320" y="599">Correlation table</text><text x="790" y="599">Portfolio</text><text x="300" y="724">decisions.db</text><text x="709" y="724">Report</text></g>
 <text x="62" y="422" fill="currentColor" stroke="none" font-size="17" font-weight="600">Engine: the same code live and in replay</text>
 <g fill="var(--soft)" stroke="none" font-size="13" text-anchor="middle">
 <text x="145" y="73">requests and trades</text><text x="382" y="73">best prices and depth</text><text x="618" y="73">teams, lines, start times</text><text x="855" y="73">final payout of each leg</text>
-<text x="500" y="203">always on, only listens, saves each message before using it</text><text x="500" y="320">every message, in arrival order</text><text x="138" y="320">made-up games and requests</text><text x="862" y="320">real past trades</text>
+<text x="500" y="203">always on, only listens, saves each message before using it</text><text x="500" y="320">every message, in arrival order</text><text x="138" y="320">made-up games and requests</text><text x="862" y="320">real, from the blockchain</text>
 <text x="140" y="501">chance of each leg</text><text x="320" y="501">links the legs</text><text x="500" y="501">room under limits</text><text x="680" y="501">stored, never sent</text><text x="860" y="501">would we have won?</text>
 <text x="320" y="618">from finished games</text><text x="790" y="618">$50k cash, positions, profit and loss</text><text x="300" y="744">quotes, reasons, fills</text><text x="709" y="744">charts, rates, sensitivity</text></g>
 <g fill="currentColor" stroke="none" font-size="13"><text x="408" y="366" text-anchor="end">live: as it arrives</text><text x="592" y="366">replay: same order, later</text><text x="512" y="250">appends</text><text x="850" y="553" text-anchor="end">adds a position</text><text x="312" y="676">writes every decision</text></g>
 <text x="512" y="562" fill="var(--hot)" stroke="none" font-size="13" font-weight="600">how full are we?</text>
 </svg></div>
-<figcaption>Read it top to bottom. Dashed boxes are other ways to fill an event log: today's backtest uses the simulator. The orange loop is the key one: as the book fills up, new quotes get more expensive, smaller, or are refused.</figcaption></figure>
+<figcaption>Read it top to bottom. Dashed boxes are other ways to fill an event log: the backtests use both. The orange loop is the key one: as the book fills up, new quotes get more expensive, smaller, or are refused.</figcaption></figure>
 </header>
 <section class="wide">
 <h2>Follow one request through it</h2>
@@ -94,7 +94,8 @@ table{width:100%;border-collapse:collapse}th,td{text-align:left;vertical-align:t
 <tr><td>Does linking soccer legs help?</td><td>Yes. "Both teams score" and "over" happened together 42.1% of the time. The model said 42.2%, multiplying said 30.4%.</td><td>580 real games</td></tr>
 <tr><td>And for NFL, college football and NBA?</td><td>Not proven. The gain could be zero.</td><td>511 real games</td></tr>
 <tr><td>Does the whole system work?</td><td>Yes. It quoted 2,724 of 3,000 requests and won 503.</td><td>Simulated requests</td></tr>
-<tr><td>Would it make money?</td><td>Unknown. In the simulation it expected $1,126 and ended at −$51, which is mostly luck at this size.</td><td>No real requests yet</td></tr>
+<tr><td>Are its prices realistic?</td><td>Yes. 75% to 80% of real trades were within 1 cent of our fair price.</td><td>2,649 real trades</td></tr>
+<tr><td>Would it make money?</td><td>Not yet. It lost $1,786 and $2,410 in two samples. It mostly wins when real makers charge more than our fair price, probably because they know more.</td><td>217 paper fills on 5,861 real trades</td></tr>
 <tr><td>Does it work on the live feed?</td><td>Unknown. It has never logged in.</td><td>Tested on a mock feed only</td></tr>
 </tbody></table>
 </section>
@@ -103,7 +104,7 @@ const rows=[
 ["Recorder","Logs in to the feed, saves requests, trades, leg prices and results. Reconnects by itself.","Lost data. Every disconnect is marked, and requests caught in it are marked unknown, not expired.","Built. Tested on the mock feed, not the live feed"],
 ["events.db","The permanent record. Raw messages can't be edited or deleted.","Arguments about what happened, and lookahead in the backtest.","Built"],
 ["Simulator","Plays made-up games, prices and requests, so the whole system can be tested with no account.","Waiting for real data before finding bugs. Its results are labeled as simulated.","Built"],
-["Dune import","Loads real past combo trades from a CSV file.","Having no real trades to test on. It holds no unfilled requests, so it can't give quote rates.","Built. No real file loaded yet"],
+["Past trades","Downloads real combo trades from the blockchain, then adds leg prices and results.","Having no real trades to test on. It holds no unfilled requests, so it can't give quote rates.","Built. 5,861 real trades loaded"],
 ["Leg prices","Turns an order book into a probability and an uncertainty.","Quoting from a thin, old or in-play market.","Built"],
 ["Combo price","Soccer legs share one table of final scores. Other sports link the winning margin and total points.","Underpricing legs that tend to win together. Impossible combos are rejected.","Built"],
 ["Correlation table","Measures how often leg types win together in finished games. Small samples stay near a cautious default.","Trusting a pattern seen in only a few games.","Built. 1,091 real games for live use; the simulated backtest uses its own games"],

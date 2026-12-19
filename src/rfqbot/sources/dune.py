@@ -3,6 +3,7 @@
 The blockchain shows only requests that traded, so this data supports pricing, risk and P&L, but not rates.
 """
 
+import asyncio
 import csv
 import itertools
 import json
@@ -13,12 +14,14 @@ from dataclasses import dataclass
 from datetime import UTC, datetime
 from pathlib import Path
 
+from rfqbot.market_data.metadata import game_key
 from rfqbot.market_data.settlements import resolved_payouts
 from rfqbot.recorder import MARKET_FIELDS
 from rfqbot.store.events import EventStore
 
 RFQ_LEAD_MS = 5_000  # assumed time from the request to its trade appearing on chain
 SETTLE_LAG_MS = 60_000
+PARALLEL = 4  # price requests at once, to stay polite
 
 
 @dataclass(frozen=True, slots=True)
@@ -69,14 +72,14 @@ async def import_dune(path: Path, store: EventStore, client) -> ImportSummary:
 
     winners: dict[str, list[str]] = defaultdict(list)  # game to its winner-market legs
     slugs = {re.match(r".*?\d{4}-\d{2}-\d{2}|.*", m["events"][0].get("slug", ""))[0]
-             for m in markets.values() if m["events"][0].get("gameId")}
+             for m in markets.values() if game_key(m)}
     for slug in sorted(slugs):
         learn(await client.event_by_slug(slug))
     for condition, m in markets.items():
-        if m.get("sportsMarketType") == "moneyline" and m["events"][0].get("gameId"):
+        if m.get("sportsMarketType") == "moneyline" and game_key(m):
             sides = [leg for leg, (c, _) in of_leg.items() if c == condition]
             two_teams = "Yes" not in json.loads(m["outcomes"])
-            winners[str(m["events"][0]["gameId"])] += sides if two_teams else sides[:1]
+            winners[game_key(m)] += sides if two_teams else sides[:1]
 
     uses: dict[str, list[int]] = defaultdict(list)
     plans = []
@@ -84,18 +87,25 @@ async def import_dune(path: Path, store: EventStore, client) -> ImportSummary:
         if any(x not in of_leg for x in legs):
             skipped["a leg has no market record"] += 1
             continue
-        games = {str(markets[of_leg[x][0]]["events"][0].get("gameId")) for x in legs}
+        games = {game_key(markets[of_leg[x][0]]) or "" for x in legs}
         needed = list(dict.fromkeys([*legs, *(w for g in sorted(games) for w in winners.get(g, ()))]))
         plans.append((at, row, legs, needed))
         for leg in needed:
             uses[leg].append(at)
 
     history: dict[str, tuple[list[int], list[float]]] = {}
-    for leg, times in uses.items():
+    slots = asyncio.Semaphore(PARALLEL)
+
+    async def load(leg: str, times: list[int]) -> None:
         condition, index = of_leg[leg]
         token = json.loads(markets[condition]["clobTokenIds"])[index]
-        points = await client.price_history(token, min(times) // 1000 - 7_200, max(times) // 1000, 60)
+        async with slots:
+            points = await client.price_history(token, min(times) // 1000 - 7_200, max(times) // 1000, 60)
+        if len(history) % 500 == 499:
+            print(f"  prices for {len(history) + 1:,} of {len(uses):,} legs", flush=True)
         history[leg] = [p["timestamp"] * 1000 for p in points], [float(p["price"]) for p in points]
+
+    await asyncio.gather(*(load(leg, times) for leg, times in uses.items()))
 
     todo, order, known = [], itertools.count(), set()
 

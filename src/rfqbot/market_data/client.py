@@ -37,7 +37,13 @@ class PolymarketClient:
 
     async def _get(self, url: str, params) -> dict:
         for attempt in range(4):
-            reply = await self.http.get(url, params=params)
+            try:
+                reply = await self.http.get(url, params=params)
+            except httpx.TransportError:
+                if attempt == 3:
+                    raise
+                await asyncio.sleep(2**attempt)
+                continue
             if reply.status_code not in (429, 503):
                 reply.raise_for_status()
                 return reply.json()
