@@ -109,6 +109,7 @@ class BookStream:
         self.on_message, self.on_alive = on_message, on_alive
         self.wanted: set[str] = set()
         self._new = asyncio.Event()
+        self._received = False  # whether the current connection delivered anything
 
     def add(self, tokens: set[str]) -> None:
         if not tokens <= self.wanted:
@@ -118,6 +119,7 @@ class BookStream:
     async def run(self) -> None:
         attempt = 0
         while True:
+            self._received = False
             if not self.wanted:
                 await self._new.wait()
             try:
@@ -133,7 +135,8 @@ class BookStream:
                 raise
             except* (WebSocketException, OSError, TimeoutError) as errors:
                 log.warning("book stream disconnected: %s", type(errors.exceptions[0]).__name__)
-            await asyncio.sleep(backoff_s(attempt := min(attempt + 1, 5)))
+            attempt = 0 if self._received else min(attempt + 1, 5)
+            await asyncio.sleep(backoff_s(attempt))
 
     async def _subscribe(self, ws, sent: set[str]) -> None:
         while True:
@@ -154,6 +157,7 @@ class BookStream:
         while True:
             async with asyncio.timeout(30):
                 text = await ws.recv()
+            self._received = True
             if text == "PONG":
                 self.on_alive(set(sent))
                 continue

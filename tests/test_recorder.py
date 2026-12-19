@@ -176,3 +176,19 @@ def test_the_number_of_skipped_requests_is_recorded(world, store, clock):
 
 def test_without_sampling_everything_is_saved(world, store, clock):
     assert len(sampled(world, store, clock, share=1.0)) == 801
+
+
+async def test_summary_stays_fast_by_never_scanning_a_table(recorder, world, store):
+    """The live log prints these counts every minute. A scan blocks the recorder for longer as the file grows."""
+    await recorder.load_catalog()
+    recorder.on_rfq(request(world), 1_000_000, "c")
+    recorder.on_rfq(request(world), 1_000_001, "c")  # repeated, so only the raw row is added
+    await recorder.drain()
+    queries = []
+    store.db.set_trace_callback(queries.append)
+    counts = recorder.summary()
+    store.db.set_trace_callback(None)
+    assert counts == {t: store.db.execute(f"SELECT count(*) FROM {t}").fetchone()[0] for t in counts}
+    assert counts["rfqs"] == 1
+    plans = [row[3] for q in queries for row in store.db.execute(f"EXPLAIN QUERY PLAN {q}")]
+    assert plans and not [p for p in plans if p.startswith("SCAN")]

@@ -257,6 +257,7 @@ class Recorder:
         await self.drain()
 
     def summary(self) -> dict[str, int]:
+        """Rows per table. Rows are only ever added, so the last row number is the count, without a slow scan."""
         tables = ("raw_messages", "rfqs", "rfq_legs", "market_trades", "leg_prices", "markets", "settlements",
                   "connection_gaps")
-        return {t: self.store.db.execute(f"SELECT count(*) FROM {t}").fetchone()[0] for t in tables}
+        return {t: self.store.db.execute(f"SELECT coalesce(max(rowid), 0) FROM {t}").fetchone()[0] for t in tables}
