@@ -1,8 +1,10 @@
 """Always-on recorder: the only process that writes events.db."""
 
 import asyncio
+import hashlib
 import json
 import logging
+from collections import Counter
 from collections.abc import Callable
 
 import httpx
@@ -21,11 +23,15 @@ MARKET_FIELDS = (
     "sportsMarketType", "groupItemTitle", "gameStartTime", "negRisk", "comboStatus", "closed", "endDate",
 )
 OPEN_RFQ_MS = 11_000  # a quote can still matter for the 10 s acceptance window plus 1 s last look
+VOLUME_EVERY_MS = 60_000
 QUIET_PRICE_EVERY_MS = 60_000  # outside open RFQs, prices are only needed to value positions
 
 
 class Recorder:
-    def __init__(self, store: EventStore, client, source: str, now_ms: Callable[[], int] = wall_ms, stream=None):
+    def __init__(self, store: EventStore, client, source: str, now_ms: Callable[[], int] = wall_ms, stream=None,
+                 share: float = 1.0):
+        """share is the part of all combos to record. The live feed sends about 300 requests a second."""
+        self.share, self.volume, self.volume_start = share, Counter(), None
         self.store, self.client, self.source, self.now_ms, self.stream = store, client, source, now_ms, stream
         self.books = BookCache()
         self.info: dict[str, MarketInfo] = {}
@@ -60,7 +66,26 @@ class Recorder:
     def on_gap(self, start_ms: int, end_ms: int | None) -> None:
         self._save("gap", {"start_ms": start_ms, "end_ms": end_ms})
 
+    def _is_sampled(self, payload: str, recv_ms: int) -> bool:
+        """Count every message, then pick combos by hash, so a combo is recorded in full or not at all."""
+        try:
+            message = json.loads(payload)
+            kind, combo = message["type"], message.get("condition_id")
+        except (ValueError, KeyError, TypeError, AttributeError):
+            return True  # malformed, so keep it for inspection
+        self.volume_start = self.volume_start or recv_ms
+        if recv_ms - self.volume_start >= VOLUME_EVERY_MS:
+            self._save("feed_volume", {"start_ms": self.volume_start, "end_ms": recv_ms, "share": self.share,
+                                       "requests": self.volume["RFQ_REQUEST"], "trades": self.volume["RFQ_TRADE"]})
+            self.volume, self.volume_start = Counter(), recv_ms
+        self.volume[kind] += 1
+        if self.share >= 1 or not isinstance(combo, str):
+            return True
+        return int.from_bytes(hashlib.sha256(combo.encode()).digest()[:8]) < self.share * 2**64
+
     def on_rfq(self, payload: str, recv_ms: int, conn_id: str) -> None:
+        if not self._is_sampled(payload, recv_ms):
+            return
         legs = self._request_legs(payload)
         ready = [leg for leg in self._with_siblings(legs) if self._is_fresh(leg, recv_ms)]
         for leg in ready:

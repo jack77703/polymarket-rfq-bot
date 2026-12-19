@@ -6,7 +6,7 @@ Each requirement, where it is built, and how to check it. "Partly" means it work
 
 | Requirement | Status | Where | Evidence |
 |---|---|---|---|
-| Listen for new RFQs and lifecycle updates | Partly | `sources/rfq_ws.py`, `recorder.py` | Works on a local mock feed. Not yet connected to the live feed |
+| Listen for new RFQs and lifecycle updates | Partly | `sources/rfq_ws.py`, `recorder.py` | Connected to the live feed on 19 December 2026. Records a random share of combos, because the full feed is about 19,000 requests a minute. No long recording has been replayed yet |
 | Reconnect safely after a disconnect | Done | `sources/rfq_ws.py` | `tests/sources/test_rfq_ws.py`: drops, frozen connections, sleep, refused logins. Every outage is recorded |
 | Store raw messages and normalized records | Done | `store/events.py` | Raw rows cannot be changed or deleted, and all other tables can be rebuilt from them |
 | RFQs, legs, timestamps | Done | `events.db` | Tables `rfqs`, `rfq_legs` |
@@ -50,5 +50,5 @@ Each requirement, where it is built, and how to check it. "Partly" means it work
 
 ## What is left
 
-The three "Partly" rows have one cause: recording the live feed needs a Polymarket API login from a place where its terms allow it.
-The steps are `rfqbot setup-credentials`, `rfqbot check-live`, then `rfqbot record`. No code is missing.
+The three "Partly" rows have one cause: there is not yet a long enough recording of the live feed to replay. `rfqbot record` collects
+it, and `rfqbot report --db <recording>` replays it.

@@ -170,8 +170,10 @@ P&L is mostly luck at this sample size, as the wide range shows.
 
 ## Known limits
 
-- **The live feed is untested.** The listener is tested against a mock server that drops, freezes, repeats and sends bad messages. It has
-  not yet logged in to Polymarket.
+- **The live feed has only run briefly.** The bot first logged in and recorded real requests on 19 December 2026. Reconnects are
+  tested on a mock server, not yet on the real feed. No backtest result here uses live data.
+- The live feed sends about 19,000 requests a minute but only about 10 trades. `rfqbot record` therefore saves every message for a
+  random 1 in 100 combos (`--share`), and a count of everything it skipped.
 - The feed does not publish expirations or cancellations by other makers. An RFQ counts as expired when no trade is reported
   within 131 seconds of its deadline. Cancellations are cancellations of our own drafts.
 - RFQs open during a disconnect are marked `UNKNOWN` and left out of the execution rate.

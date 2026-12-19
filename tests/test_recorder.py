@@ -139,3 +139,40 @@ async def test_mock_run_produces_a_complete_dataset(recorder, world, store):
     counts = recorder.summary()
     assert counts["rfqs"] > 3 and counts["market_trades"] > 0 and counts["leg_prices"] > 0
     assert counts["connection_gaps"] >= 2
+
+
+def feed_message(kind, rfq, combo):
+    return json.dumps({"type": kind, "rfq_id": rfq, "condition_id": combo, "leg_position_ids": ["1", "2"],
+                       "direction": "BUY", "requested_size": {"unit": "notional", "value_e6": "5000000"},
+                       "submission_deadline": 1_000_400, "price_e6": "500000", "size_e6": "1000000",
+                       "executed_at": 1_000_500})
+
+
+def sampled(world, store, clock, share, minutes=0):
+    recorder = Recorder(store, world, "mock", now_ms=clock, share=share)
+    for i in range(400):
+        recorder._spawn = lambda work: work.close()
+        recorder.on_rfq(feed_message("RFQ_REQUEST", f"r{i}", f"0x{i % 200}"), 1_000_000, "c")
+        recorder.on_rfq(feed_message("RFQ_TRADE", f"r{i}", f"0x{i % 200}"), 1_000_001, "c")
+    recorder.on_rfq('{"type": "RFQ_UNMET_DEMAND_SUMMARY"}', 1_000_000 + minutes * 60_000, "c")
+    return [json.loads(p) for (p,) in store.db.execute("SELECT payload FROM raw_messages WHERE kind = 'rfq_ws'")]
+
+
+def test_sampling_keeps_every_message_of_the_chosen_combos(world, store, clock):
+    saved = sampled(world, store, clock, share=0.25)
+    requests = {m["rfq_id"]: m["condition_id"] for m in saved if m["type"] == "RFQ_REQUEST"}
+    assert {m["rfq_id"] for m in saved if m["type"] == "RFQ_TRADE"} == set(requests)
+    chosen = set(requests.values())
+    assert 25 <= len(chosen) <= 75 and len(requests) == 2 * len(chosen)
+    assert saved[-1]["type"] == "RFQ_UNMET_DEMAND_SUMMARY"  # messages about the whole feed are always kept
+
+
+def test_the_number_of_skipped_requests_is_recorded(world, store, clock):
+    sampled(world, store, clock, share=0.25, minutes=1)
+    (volume,) = store.db.execute("SELECT payload FROM raw_messages WHERE kind = 'feed_volume'").fetchone()
+    assert json.loads(volume) == {"start_ms": 1_000_000, "end_ms": 1_060_000, "share": 0.25,
+                                  "requests": 400, "trades": 400}
+
+
+def test_without_sampling_everything_is_saved(world, store, clock):
+    assert len(sampled(world, store, clock, share=1.0)) == 801
