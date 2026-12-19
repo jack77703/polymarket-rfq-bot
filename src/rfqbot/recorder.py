@@ -4,8 +4,9 @@ import asyncio
 import hashlib
 import json
 import logging
-from collections import Counter
-from collections.abc import Callable
+from collections import Counter, defaultdict, deque
+from collections.abc import Callable, Iterable
+from dataclasses import dataclass
 
 import httpx
 
@@ -24,13 +25,36 @@ MARKET_FIELDS = (
 )
 OPEN_RFQ_MS = 11_000  # a quote can still matter for the 10 s acceptance window plus 1 s last look
 VOLUME_EVERY_MS = 60_000
+IN_PLAY_EVERY_S = 300
 QUIET_PRICE_EVERY_MS = 60_000  # outside open RFQs, prices are only needed to value positions
+HOLD_MS = 131_000  # a trade can be reported this long after its request, the same limit the engine uses
+
+
+@dataclass(slots=True)
+class Waiting:
+    """Something received but not written yet. It keeps the time it arrived."""
+    recv_ms: int
+    kind: str
+    body: object
+    conn_id: str = ""
+    legs: tuple = ()  # (leg, market, price) for every leg of a request, as known when it arrived
+    request: str | None = None  # write only if this request traded
+    open_leg: str | None = None  # write only if a traded request on this leg was open
 
 
 class Recorder:
     def __init__(self, store: EventStore, client, source: str, now_ms: Callable[[], int] = wall_ms, stream=None,
-                 share: float = 1.0):
-        """share is the part of all combos to record. The live feed sends about 300 requests a second."""
+                 share: float = 1.0, keep_trades: bool = False):
+        """share is the part of all combos to record. The live feed sends about 300 requests a second.
+
+        keep_trades also records every trade on the feed with its request. Nobody knows which requests will trade,
+        so everything waits HOLD_MS before it is written, in the order it arrived.
+        """
+        self.keep_trades = keep_trades
+        self.waiting: deque[Waiting] = deque()
+        self.requests: dict[str, tuple[int, list[str]]] = {}  # waiting requests outside the sample
+        self.traded: dict[str, int] = {}  # those of them that traded, and when
+        self.traded_open: dict[str, list[tuple[int, int]]] = defaultdict(list)  # leg to when they were open
         self.share, self.volume, self.volume_start = share, Counter(), None
         self.store, self.client, self.source, self.now_ms, self.stream = store, client, source, now_ms, stream
         self.books = BookCache()
@@ -39,6 +63,7 @@ class Recorder:
         self.legs_of_token: dict[str, str] = {}
         self.winners: dict[str, set[str]] = {}  # game to the legs of its winner market
         self.open_until: dict[str, int] = {}
+        self.maybe_open_until: dict[str, int] = {}  # the same for requests outside the sample
         self.last_saved: dict[str, int] = {}
         self.saved_market: dict[str, str] = {}
         self.unsettled: dict[str, set[str]] = {}  # condition ID to leg IDs
@@ -56,41 +81,88 @@ class Recorder:
 
     # Saving
 
-    def _save(self, kind: str, body, recv_ms: int | None = None, conn_id: str = "") -> None:
+    def _save(self, kind: str, body, recv_ms: int | None = None, conn_id: str = "", **rules) -> None:
+        item = Waiting(recv_ms or self.now_ms(), kind, body, conn_id, **rules)
+        if self.keep_trades:
+            self.waiting.append(item)
+        else:
+            self._write(item)
+
+    def _write(self, item: Waiting) -> None:
+        for leg, market, price in item.legs:
+            text = json.dumps(market, sort_keys=True)
+            if self.saved_market.get(market["conditionId"]) != text:
+                self._record("gamma_market", text, item.recv_ms)
+                self.saved_market[market["conditionId"]] = text
+            self.unsettled.setdefault(market["conditionId"], set()).add(leg)
+            if price:
+                self._record("leg_price", {"leg_id": leg, **price, "kind": "book"}, item.recv_ms)
+                self.last_saved[leg] = max(item.recv_ms, self.last_saved.get(leg, 0))
+        if item.kind != "legs":
+            self._record(item.kind, item.body, item.recv_ms, item.conn_id)
+
+    def _record(self, kind: str, body, recv_ms: int, conn_id: str = "") -> None:
         payload = body if isinstance(body, str) else json.dumps(body)
         try:
-            self.store.record(self.source, kind, payload, recv_ms or self.now_ms(), conn_id)
+            self.store.record(self.source, kind, payload, recv_ms, conn_id)
         except Exception as exc:
             raise RecorderFailed(f"could not save {kind}: {exc}") from exc
+
+    def flush(self, now: int | None = None) -> None:
+        """Write what has waited long enough, or everything when no time is given."""
+        while self.waiting and (now is None or self.waiting[0].recv_ms <= now - HOLD_MS):
+            item = self.waiting.popleft()
+            if item.request is not None:
+                self.requests.pop(item.request, None)
+            if self._is_wanted(item):
+                self._write(item)
+        if now is not None:
+            for rfq_id in [k for k, ms in self.traded.items() if ms <= now - 2 * HOLD_MS]:
+                del self.traded[rfq_id]
+            for leg in [k for k, times in self.traded_open.items() if times[-1][1] <= now - 2 * HOLD_MS]:
+                del self.traded_open[leg]
+
+    def _is_wanted(self, item: Waiting) -> bool:
+        if item.request is not None:
+            return item.request in self.traded
+        if item.open_leg is not None:
+            return any(start <= item.recv_ms <= end for start, end in self.traded_open.get(item.open_leg, ()))
+        return True
 
     def on_gap(self, start_ms: int, end_ms: int | None) -> None:
         self._save("gap", {"start_ms": start_ms, "end_ms": end_ms})
 
-    def _is_sampled(self, payload: str, recv_ms: int) -> bool:
-        """Count every message, then pick combos by hash, so a combo is recorded in full or not at all."""
-        try:
-            message = json.loads(payload)
-            kind, combo = message["type"], message.get("condition_id")
-        except (ValueError, KeyError, TypeError, AttributeError):
-            return True  # malformed, so keep it for inspection
+    def _count(self, kind: str, recv_ms: int) -> None:
         self.volume_start = self.volume_start or recv_ms
         if recv_ms - self.volume_start >= VOLUME_EVERY_MS:
             self._save("feed_volume", {"start_ms": self.volume_start, "end_ms": recv_ms, "share": self.share,
                                        "requests": self.volume["RFQ_REQUEST"], "trades": self.volume["RFQ_TRADE"]})
             self.volume, self.volume_start = Counter(), recv_ms
         self.volume[kind] += 1
+
+    def _is_sampled(self, combo) -> bool:
+        """Combos are picked by hash, so a combo is in the sample in full or not at all."""
         if self.share >= 1 or not isinstance(combo, str):
             return True
         return int.from_bytes(hashlib.sha256(combo.encode()).digest()[:8]) < self.share * 2**64
 
     def on_rfq(self, payload: str, recv_ms: int, conn_id: str) -> None:
-        if not self._is_sampled(payload, recv_ms):
+        try:
+            message = json.loads(payload)
+            kind, combo = message["type"], message.get("condition_id")
+        except (ValueError, KeyError, TypeError, AttributeError):
+            self._save("rfq_ws", payload, recv_ms, conn_id)  # malformed, so keep it for inspection
             return
-        legs = self._request_legs(payload)
+        self._count(kind, recv_ms)
+        sampled = self._is_sampled(combo)
+        if not sampled and not self.keep_trades:
+            return
+        legs = self._request_legs(message)
+        if not sampled:
+            self._hold(message, payload, legs, recv_ms, conn_id)
+            return
         ready = [leg for leg in self._with_siblings(legs) if self._is_fresh(leg, recv_ms)]
-        for leg in ready:
-            self._save_leg(leg)
-        self._save("rfq_ws", payload, recv_ms, conn_id)
+        self._save("rfq_ws", payload, recv_ms, conn_id, legs=tuple(self._known(leg) for leg in ready))
         if not legs:
             return
         for leg in legs:
@@ -98,19 +170,47 @@ class Recorder:
         if not set(legs) <= set(ready):
             self._spawn(self._complete(legs))
 
+    def _hold(self, message: dict, payload: str, legs: list[str], recv_ms: int, conn_id: str) -> None:
+        """A message outside the sample. A request is written only if it trades, with the prices known right now."""
+        rfq_id = message.get("rfq_id")
+        if message["type"] == "RFQ_TRADE":
+            self.traded[rfq_id] = recv_ms
+            if rfq_id in self.requests:
+                start, watched = self.requests[rfq_id]
+                for leg in watched:
+                    self.traded_open[leg].append((start, start + OPEN_RFQ_MS))
+            self._save("rfq_traded", payload, recv_ms, conn_id)
+        elif legs and isinstance(rfq_id, str) and rfq_id not in self.requests:
+            watched = [leg for leg in self._with_siblings(legs) if leg in self.info]
+            self.requests[rfq_id] = recv_ms, watched
+            self._save("rfq_traded", payload, recv_ms, conn_id, legs=tuple(self._known(x) for x in watched),
+                       request=rfq_id)
+            for leg in watched:
+                self.maybe_open_until[leg] = recv_ms + OPEN_RFQ_MS
+            self._follow(watched, recv_ms)
+
+    def _follow(self, legs: Iterable[str], now: int) -> None:
+        """Keep prices up to date until the game starts. Later ones are too fast to quote on and very many."""
+        if self.stream:
+            self.stream.add({self.info[x].token_id for x in legs if not self._has_started(x, now)})
+
+    def _has_started(self, leg: str, now: int) -> bool:
+        start = self.info[leg].start_ms
+        return start is not None and now >= start
+
+    def _known(self, leg: str) -> tuple[str, dict, dict | None]:
+        info = self.info[leg]
+        return leg, self.market[info.market_id], self.books.snapshot(info.token_id)
+
     @staticmethod
-    def _request_legs(payload: str) -> list[str]:
-        try:
-            message = json.loads(payload)
-            legs = message["leg_position_ids"] if message["type"] == "RFQ_REQUEST" else []
-            return [x for x in legs if isinstance(x, str)] if isinstance(legs, list) else []
-        except (ValueError, KeyError, TypeError):
-            return []
+    def _request_legs(message: dict) -> list[str]:
+        legs = message.get("leg_position_ids") if message["type"] == "RFQ_REQUEST" else []
+        return [x for x in legs if isinstance(x, str)] if isinstance(legs, list) else []
 
     def _is_fresh(self, leg: str, now: int) -> bool:
         info = self.info.get(leg)
         book = info and self.books.snapshot(info.token_id)
-        return bool(book) and now - book["confirmed_ms"] <= 30_000
+        return bool(book) and (now - book["confirmed_ms"] <= 30_000 or self._has_started(leg, now))
 
     def _with_siblings(self, legs: list[str]) -> list[str]:
         """Add each game's winner market. Pricing needs it to know who the favorite is."""
@@ -121,18 +221,8 @@ class Recorder:
                 out.update(dict.fromkeys(sorted(self.winners.get(info.event_id, ()))))
         return list(out)
 
-    def _save_leg(self, leg: str) -> None:
-        info = self.info[leg]
-        market = json.dumps(self.market[info.market_id], sort_keys=True)
-        if self.saved_market.get(info.market_id) != market:
-            self._save("gamma_market", market)
-            self.saved_market[info.market_id] = market
-        self.unsettled.setdefault(info.market_id, set()).add(leg)
-        self._save_price(leg)
-
-    def _save_price(self, leg: str) -> None:
-        self._save("leg_price", {"leg_id": leg, **self.books.snapshot(self.info[leg].token_id), "kind": "book"})
-        self.last_saved[leg] = self.now_ms()
+    def _save_leg(self, leg: str, **rules) -> None:
+        self._save("legs", None, legs=(self._known(leg),), **rules)
 
     # Market data
 
@@ -173,8 +263,7 @@ class Recorder:
         for leg in wanted:
             if self.books.snapshot(self.info[leg].token_id):
                 self._save_leg(leg)
-        if self.stream:
-            self.stream.add({self.info[leg].token_id for leg in wanted})
+        self._follow(wanted, self.now_ms())
 
     def on_book_message(self, message: dict) -> None:
         now = self.now_ms()
@@ -183,11 +272,35 @@ class Recorder:
             if leg is None:
                 continue
             is_open = now <= self.open_until.get(leg, 0)
-            if is_open or now - self.last_saved.get(leg, 0) >= QUIET_PRICE_EVERY_MS:
-                self._save_price(leg)
+            if is_open or leg in self.last_saved and now - self.last_saved[leg] >= QUIET_PRICE_EVERY_MS:
+                self.last_saved[leg] = now
+                self._save_leg(leg)
+            elif now <= self.maybe_open_until.get(leg, 0):
+                self._save_leg(leg, open_leg=leg)
+
+    def drop_started(self) -> None:
+        """Games under way send most of the price updates, and the bot never quotes on them."""
+        if self.stream:
+            now = self.now_ms()
+            self.stream.remove({token for token in self.stream.wanted
+                                if (leg := self.legs_of_token.get(token)) and self._has_started(leg, now)})
+
+    async def poll_in_play(self) -> None:
+        """Prices during a game are only needed to value open positions."""
+        now = self.now_ms()
+        legs = {self.info[x].token_id: x for group in self.unsettled.values() for x in group
+                if x in self.info and self._has_started(x, now)}
+        for book in await self.client.books(sorted(legs)):
+            self.books.apply(book, self.now_ms())
+            self._save_leg(legs[book["asset_id"]])
 
     async def poll_settlements(self) -> None:
-        rows = await self.client.resolutions(sorted(self.unsettled))
+        now, waiting = self.now_ms(), self.unsettled
+        if self.keep_trades:  # thousands of markets, so leave out games that have not started
+            waiting = [c for c, legs in waiting.items()
+                       if any(x not in self.info or self.info[x].start_ms is None or self._has_started(x, now)
+                              for x in legs)]
+        rows = await self.client.resolutions(sorted(waiting))
         for condition, payouts in resolved_payouts(rows).items():
             for leg in sorted(self.unsettled.pop(condition, ())):
                 index = self.info[leg].outcome_index if leg in self.info else int(leg) % 2
@@ -229,7 +342,9 @@ class Recorder:
         jobs = [feed.run(), self._every(settle_every_s, self.poll_settlements), self._watch_tasks(),
                 self._every(catalog_every_s, self.load_catalog)]
         if self.stream:
-            jobs.append(self.stream.run())
+            jobs += [self.stream.run(), self._every(60, self._drop_started), self._every(IN_PLAY_EVERY_S, self.poll_in_play)]
+        if self.keep_trades:
+            jobs.append(self._flush_forever())
         tasks = [asyncio.create_task(job) for job in jobs]
         try:
             done, _ = await asyncio.wait(tasks, return_when=asyncio.FIRST_COMPLETED)
@@ -239,6 +354,15 @@ class Recorder:
             for task in tasks:
                 task.cancel()
             await asyncio.gather(*tasks, return_exceptions=True)
+            self.flush()
+
+    async def _drop_started(self) -> None:
+        self.drop_started()
+
+    async def _flush_forever(self) -> None:
+        while True:
+            await asyncio.sleep(0.25)
+            self.flush(self.now_ms())
 
     async def run_mock(self, seconds: float) -> None:
         """Record from a local server that plays simulated RFQs, with one dropped connection."""

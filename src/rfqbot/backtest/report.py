@@ -128,7 +128,8 @@ def _section(events: EventStore, store: DecisionStore, cfg: Config, out: Path, s
     print(f"  {title}: main backtest", flush=True)
     runs = {mode: replay(events, store, cfg, sources=[source], fill_mode=mode, extra_history=extra_history)
             for mode in MODES}
-    results = {mode: compute(store, r.run, trades_only=source == "dune") for mode, r in runs.items()}
+    outside, feed = frozenset(events.trade_only_ids(source)), events.feed_totals(source)
+    results = {mode: compute(store, r.run, source == "dune", outside, feed) for mode, r in runs.items()}
     base_run, m = runs["conservative"], results["conservative"]
     c, rates, pnl, shots = m["counts"], m["rates"], m["pnl"], m["snapshots"]
     times = [s["ms"] for s in shots]
@@ -137,11 +138,19 @@ def _section(events: EventStore, store: DecisionStore, cfg: Config, out: Path, s
         return [s[field] / E6 for s in shots]
 
     parts = [f'<section id="source-{source}"><h2>{escape(title)}</h2><p class="soft">{escape(note)}</p>']
+    if outside:
+        parts.append(
+            f"<p>The whole feed carried {feed[0] if feed else 0:,} requests and {feed[1] if feed else 0:,} trades, too many to save in full. "
+            f"This recording keeps a random sample of {c['received']:,} requests, and every other request that traded. Requests received, "
+            "quoted, rejected and expired come from the random sample. Fills and profit come from all "
+            f"{c['trades']:,} trades, {c['trades_quoted']:,} of which we had quoted. The execution rate compares all our fills with the "
+            "quotes we would have made on the whole feed, so it is an estimate. Quotes on requests that were not saved do not "
+            "use up any limits here, so pending exposure is lower than it would be live.</p>")
     if not c["filled"]:
         parts.append("<p><b>No paper fills under the strict rule</b>, so profit figures are zero by definition.</p>")
     parts.append(_tiles([
         ("RFQs received", f"{c['received']:,}"), ("Quoted", f"{c['quoted']:,}"), ("Rejected", f"{c['rejected']:,}"),
-        ("Expired", f"{c['expired']:,}"), ("Executed by the market", f"{c['executed']:,}"),
+        ("Expired", f"{c['expired']:,}"), ("Executed by the market", f"{c['trades']:,}"),
         ("Filled by us", f"{c['filled']:,}"), ("Quote rate", _pct(rates["quote"])),
         ("Execution rate", _pct(rates["fill"])), ("Expected P&L", money(pnl["expected"])),
         ("Realized P&L", money(pnl["realized"])), ("Maximum downswing", _swing(m["downswing"])),
@@ -200,7 +209,7 @@ def _section(events: EventStore, store: DecisionStore, cfg: Config, out: Path, s
 
     print(f"  {title}: sensitivity to correlation", flush=True)
     fixed = same_trades(events, store, base_run.run, cfg, [source], extra_history)
-    rerun = full_rerun(events, cfg, [source], extra_history)
+    rerun = full_rerun(events, cfg, [source], extra_history, outside=outside)
     parts.append("<h3>Sensitivity to correlation</h3><p>First, the same trades repriced under other correlations. If "
                  "expected profit falls sharply, the edge depends on the correlation estimate.</p>")
     parts.append(bar_chart(out, f"{source}_same_trades.csv", "Expected P&L on the same trades",

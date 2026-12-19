@@ -64,13 +64,14 @@ def same_trades(events: EventStore, store: DecisionStore, run: str, cfg: Config,
 
 
 def full_rerun(events: EventStore, cfg: Config, sources: Iterable[str] | None = None,
-               extra_history: Iterable[GameLeg] = (), fill_mode: str = "conservative") -> list[dict]:
+               extra_history: Iterable[GameLeg] = (), fill_mode: str = "conservative",
+               outside: frozenset[str] = frozenset()) -> list[dict]:
     out = []
     for case in CASES:
         store = DecisionStore(":memory:")
         result = replay(events, store, cfg, sources=sources, rho_multiplier=case.multiplier, endpoint=case.endpoint,
                         fill_mode=fill_mode, extra_history=extra_history)
-        m = compute(store, result.run)
+        m = compute(store, result.run, outside_sample=outside)
         out.append({"case": case.name, "quoted": m["counts"]["quoted"], "fills": m["counts"]["filled"],
                     "expected": m["pnl"]["expected"], "realized": m["pnl"]["realized"] or 0.0,
                     "downswing": m["downswing"].amount_e6 / E6})

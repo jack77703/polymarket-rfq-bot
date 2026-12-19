@@ -55,6 +55,7 @@ def gamma_market(payload: str, seq: int, recv_ms: int, source: str) -> list[Even
 
 NORMALIZERS = {
     "rfq_ws": rfq_message,
+    "rfq_traded": rfq_message,  # outside the random sample, saved only because it traded
     "leg_price": leg_price,
     "settlement": settlement,
     "gap": gap,

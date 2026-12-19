@@ -17,6 +17,7 @@ log = logging.getLogger(__name__)
 GAMMA = "https://gamma-api.polymarket.com"
 CLOB = "https://clob.polymarket.com"
 DATA = "https://data-api.polymarket.com"
+TOKENS_PER_SUBSCRIBE = 500  # with about 1,000 the server silently leaves out the starting books
 BOOK_WS = "wss://ws-subscriptions-clob.polymarket.com/ws/market"
 
 
@@ -107,7 +108,8 @@ class BookStream:
     """Follows order books for a growing set of tokens on one public WebSocket."""
 
     def __init__(self, on_message: Callable[[dict], None], on_alive: Callable[[set[str]], None],
-                 stable_after_s: float = 60):
+                 stable_after_s: float = 60, batch_s: float = 1):
+        self.batch_s = batch_s  # new tokens are collected this long, because the server limits messages
         self.stable_after_s = stable_after_s  # a connection this old resets the reconnect delay
         self.on_message, self.on_alive = on_message, on_alive
         self.wanted: set[str] = set()
@@ -116,6 +118,11 @@ class BookStream:
     def add(self, tokens: set[str]) -> None:
         if not tokens <= self.wanted:
             self.wanted |= tokens
+            self._new.set()
+
+    def remove(self, tokens: set[str]) -> None:
+        if tokens & self.wanted:
+            self.wanted -= tokens
             self._new.set()
 
     async def run(self) -> None:
@@ -136,7 +143,7 @@ class BookStream:
             except* RecorderFailed:
                 raise
             except* (WebSocketException, OSError, TimeoutError) as errors:
-                log.warning("book stream disconnected: %s", type(errors.exceptions[0]).__name__)
+                log.warning("book stream disconnected: %r", errors.exceptions[0])
             stable = time.monotonic() - started >= self.stable_after_s
             attempt = 0 if stable else min(attempt + 1, 5)
             await asyncio.sleep(backoff_s(attempt))
@@ -144,11 +151,16 @@ class BookStream:
     async def _subscribe(self, ws, sent: set[str]) -> None:
         while True:
             self._new.clear()
-            if missing := self.wanted - sent:
-                first = not sent
-                message = {"assets_ids": sorted(missing)}
-                await ws.send(json.dumps(message | ({"type": "market"} if first else {"operation": "subscribe"})))
-                sent |= missing
+            missing = sorted(self.wanted - sent)
+            for i in range(0, len(missing), TOKENS_PER_SUBSCRIBE):
+                group = missing[i : i + TOKENS_PER_SUBSCRIBE]
+                kind = {"operation": "subscribe"} if sent else {"type": "market"}
+                sent.update(group)
+                await ws.send(json.dumps({"assets_ids": group, "initial_dump": True} | kind))
+            if extra := sent - self.wanted:
+                sent -= extra
+                await ws.send(json.dumps({"assets_ids": sorted(extra), "operation": "unsubscribe"}))
+            await asyncio.sleep(self.batch_s)
             await self._new.wait()
 
     async def _ping(self, ws) -> None:
@@ -157,15 +169,22 @@ class BookStream:
             await ws.send("PING")
 
     async def _read(self, ws, sent: set[str]) -> None:
+        """A book can be trusted only once this connection has sent all of it. Changes were missed before that."""
+        complete: set[str] = set()
         while True:
             async with asyncio.timeout(30):
                 text = await ws.recv()
             if text == "PONG":
-                self.on_alive(set(sent))
+                complete &= sent
+                self.on_alive(set(complete))
                 continue
             try:
                 data = json.loads(text)
             except ValueError:
                 continue
             for message in data if isinstance(data, list) else [data]:
+                if "bids" in message:
+                    complete.add(message["asset_id"])
+                elif changes := message.get("price_changes"):
+                    message["price_changes"] = [c for c in changes if c["asset_id"] in complete]
                 self.on_message(message)

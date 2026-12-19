@@ -93,3 +93,18 @@ def test_interval_covers_the_total_and_is_repeatable():
               [(f"r{i}", 40 if i % 3 else -60) for i in range(n)])
     lo, hi = compute(s, "t")["pnl"]["interval"]
     assert lo < compute(s, "t")["pnl"]["realized"] < hi and [lo, hi] == list(compute(s, "t")["pnl"]["interval"])
+
+
+def test_trades_outside_the_sample_count_for_profit_but_not_for_rates():
+    """The sample has 4 of 400 requests, 2 of them quoted. So we would have quoted about 200 and filled 2 of them."""
+    s = store([("QUOTED", "EXPIRED"), ("QUOTED", "EXPIRED"), ("REJECTED", "EXPIRED"), ("REJECTED", "EXPIRED"),
+               ("QUOTED", "EXECUTED"), ("QUOTED", "EXECUTED"), ("REJECTED", "EXECUTED")],
+              fills=[("r4", 2), ("r5", 3)], settlements=[("r4", 10)])
+    m = compute(s, "t", outside_sample=frozenset({"r4", "r5", "r6"}), feed=(400, 3))
+    c = m["counts"]
+    assert (c["received"], c["quoted"], c["rejected"], c["expired"]) == (4, 2, 2, 4)
+    assert (c["trades"], c["trades_quoted"], c["filled"]) == (3, 2, 2)
+    assert m["rates"] == {"quote": 0.5, "fill": pytest.approx(2 / 200), "market_execution": pytest.approx(3 / 400)}
+    assert m["pnl"]["expected"] == 5 and m["pnl"]["realized"] == 10
+    row = m["breakdowns"]["market_type"][0]
+    assert (row["received"], row["quoted"], row["filled"]) == (4, 2, 2)

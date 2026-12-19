@@ -170,6 +170,19 @@ class EventStore:
                     fields[key] = tuple(fields[key])
             yield EVENT_TYPES[name](seq=seq, recv_ms=recv_ms, source=source, **fields)
 
+    def trade_only_ids(self, source: str) -> set[str]:
+        """Requests outside the random sample, saved only because they traded. They must not count in any rate."""
+        sql = ("SELECT json_extract(e.body, '$.rfq_id') FROM raw_messages r JOIN events e ON e.seq = r.seq "
+               "WHERE r.kind = 'rfq_traded' AND r.source = ? AND e.type = 'RfqReceived'")
+        return {rfq_id for (rfq_id,) in self.db.execute(sql, (source,))}
+
+    def feed_totals(self, source: str) -> tuple[int, int] | None:
+        """Requests and trades on the whole feed while recording, including those that were not saved."""
+        sql = ("SELECT sum(json_extract(payload, '$.requests')), sum(json_extract(payload, '$.trades')) "
+               "FROM raw_messages WHERE kind = 'feed_volume' AND source = ?")
+        requests, trades = self.db.execute(sql, (source,)).fetchone()
+        return (requests, trades) if requests else None
+
     def rebuild_normalized(self) -> None:
         if not self.normalizers:
             raise ValueError("cannot rebuild without normalizers")

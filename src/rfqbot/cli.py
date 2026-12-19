@@ -6,6 +6,7 @@ import contextlib
 import fcntl
 import json
 import logging
+import signal
 import sys
 import time
 from collections import Counter
@@ -30,12 +31,13 @@ def single_writer(db: Path):
         yield
 
 
-def _open_recorder(db: Path, client, source: str, stream_factory=None, share: float = 1.0):
+def _open_recorder(db: Path, client, source: str, stream_factory=None, share: float = 1.0,
+                   keep_trades: bool = False):
     from rfqbot.recorder import Recorder
     from rfqbot.sources.normalize import NORMALIZERS
     from rfqbot.store.events import EventStore
 
-    recorder = Recorder(EventStore(db, NORMALIZERS), client, source, share=share)
+    recorder = Recorder(EventStore(db, NORMALIZERS), client, source, share=share, keep_trades=keep_trades)
     if stream_factory:
         recorder.stream = stream_factory(recorder)
     return recorder
@@ -89,13 +91,13 @@ async def _check_live(minutes: float) -> None:
         print("  Connected, but no messages arrived.")
 
 
-async def _record_live(db: Path, share: float) -> None:
+async def _record_live(db: Path, share: float, keep_trades: bool) -> None:
     from rfqbot.market_data.client import BookStream, PolymarketClient
 
     creds = await _find_login()
     recorder = _open_recorder(
         db, PolymarketClient(), "live",
-        lambda r: BookStream(r.on_book_message, lambda tokens: r.books.confirm(r.now_ms(), tokens)), share)
+        lambda r: BookStream(r.on_book_message, lambda tokens: r.books.confirm(r.now_ms(), tokens)), share, keep_trades)
     feed = RfqFeed(LIVE_URL, creds, recorder.on_rfq, recorder.on_gap, down_since_ms=recorder.store.last_ms)
 
     async def report() -> None:
@@ -105,8 +107,13 @@ async def _record_live(db: Path, share: float) -> None:
             print(time.strftime("%H:%M"), " ".join(f"{k}={v:,}" for k, v in counts.items()), flush=True)
 
     reporter = asyncio.create_task(report())
+    recording = asyncio.create_task(recorder.run(feed, catalog_every_s=1800))
+    for stop in (signal.SIGINT, signal.SIGTERM):  # stop cleanly, so nothing that waits in memory is lost
+        asyncio.get_running_loop().add_signal_handler(stop, recording.cancel)
     try:
-        await recorder.run(feed, catalog_every_s=1800)
+        await recording
+    except asyncio.CancelledError:
+        print("Stopped.")
     finally:
         reporter.cancel()
         _print_summary(recorder)
@@ -115,7 +122,7 @@ async def _record_live(db: Path, share: float) -> None:
 def _record(args) -> None:
     with single_writer(args.db):
         if not args.mock:
-            asyncio.run(_record_live(args.db, args.share))
+            asyncio.run(_record_live(args.db, args.share, args.keep_trades))
             return
         from rfqbot.sources.generator import MockWorld
         from rfqbot.sources.rfq_ws import wall_ms
@@ -302,6 +309,9 @@ def main(argv: list[str] | None = None) -> int:
     record.add_argument("--db", type=Path, default=Path("data/events.db"))
     record.add_argument("--share", type=float, default=0.01,
                         help="part of all combos to record from the live feed, picked at random (default 1 in 100)")
+    record.add_argument("--keep-trades", action="store_true",
+                        help="also record every trade on the live feed with its request. Saving runs about two minutes "
+                             "behind, so do not combine it with `rfqbot run`")
     record.set_defaults(run=_record)
 
     commands.add_parser("setup-credentials", help="save feed credentials to .env").set_defaults(

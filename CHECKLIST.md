@@ -6,7 +6,7 @@ Each requirement, where it is built, and how to check it. "Partly" means it work
 
 | Requirement | Status | Where | Evidence |
 |---|---|---|---|
-| Listen for new RFQs and lifecycle updates | Partly | `sources/rfq_ws.py`, `recorder.py` | Connected to the live feed on 19 December 2026. Records a random share of combos, because the full feed is about 19,000 requests a minute. No long recording has been replayed yet |
+| Listen for new RFQs and lifecycle updates | Partly | `sources/rfq_ws.py`, `recorder.py` | Connected to the live feed on 19 December 2026. Records a random share of combos plus every trade, because the full feed is about 19,000 requests a minute. No long recording has been replayed yet |
 | Reconnect safely after a disconnect | Done | `sources/rfq_ws.py` | `tests/sources/test_rfq_ws.py`: drops, frozen connections, sleep, refused logins. Every outage is recorded |
 | Store raw messages and normalized records | Done | `store/events.py` | Raw rows cannot be changed or deleted, and all other tables can be rebuilt from them |
 | RFQs, legs, timestamps | Done | `events.db` | Tables `rfqs`, `rfq_legs` |

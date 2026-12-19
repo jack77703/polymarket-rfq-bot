@@ -174,6 +174,10 @@ P&L is mostly luck at this sample size, as the wide range shows.
   tested on a mock server, not yet on the real feed. No backtest result here uses live data.
 - The live feed sends about 19,000 requests a minute but only about 10 trades. `rfqbot record` therefore saves every message for a
   random 1 in 100 combos (`--share`), and a count of everything it skipped.
+- `rfqbot record --keep-trades` also saves every other request that traded, with the prices known when it arrived. Which requests will
+  trade is not known in advance, so everything waits about two minutes and is then saved in its original order. Because traded
+  requests are picked after the fact, the report uses only the random sample for counts and rates, and all trades for fills and
+  profit.
 - The feed does not publish expirations or cancellations by other makers. An RFQ counts as expired when no trade is reported
   within 131 seconds of its deadline. Cancellations are cancellations of our own drafts.
 - RFQs open during a disconnect are marked `UNKNOWN` and left out of the execution rate.
