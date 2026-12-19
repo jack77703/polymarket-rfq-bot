@@ -53,6 +53,7 @@ class Recorder:
         so everything waits HOLD_MS before it is written, in the order it arrived.
         """
         self.keep_trades = keep_trades
+        self.write_failed = False
         self.waiting: deque[Waiting] = deque()
         self.requests: dict[str, tuple[int, list[str]]] = {}  # waiting requests outside the sample
         self.missing: set[str] = set()  # legs we know nothing about
@@ -78,8 +79,12 @@ class Recorder:
 
     def _check_file(self) -> None:
         """Rates compare every trade with the whole feed, so one file cannot mix both ways of recording."""
-        row = self.store.db.execute("SELECT payload FROM raw_messages WHERE kind = 'feed_volume' LIMIT 1").fetchone()
-        if row and json.loads(row[0]).get("keep_trades", False) != self.keep_trades:
+        def has(kind: str) -> bool:
+            sql = "SELECT 1 FROM raw_messages WHERE kind = ? AND source = ? LIMIT 1"
+            return self.store.db.execute(sql, (kind, self.source)).fetchone() is not None
+
+        kept_trades = has("rfq_traded")
+        if (kept_trades or has("rfq_ws")) and kept_trades != self.keep_trades:
             raise RecorderFailed("this file was recorded with a different --keep-trades setting, so use a new file")
 
     def _resume(self) -> None:
@@ -118,6 +123,7 @@ class Recorder:
         try:
             self.store.record(self.source, kind, payload, recv_ms, conn_id)
         except Exception as exc:
+            self.write_failed = True
             raise RecorderFailed(f"could not save {kind}: {exc}") from exc
 
     def flush(self, now: int | None = None) -> None:
@@ -163,6 +169,8 @@ class Recorder:
         try:
             message = json.loads(payload)
             kind, combo = message["type"], message.get("condition_id")
+            if not isinstance(kind, str):
+                raise TypeError("type is not text")
         except (ValueError, KeyError, TypeError, AttributeError):
             self._save("rfq_ws", payload, recv_ms, conn_id)  # malformed, so keep it for inspection
             return
@@ -175,7 +183,7 @@ class Recorder:
             self._hold(message, payload, legs, recv_ms, conn_id)
             return
         needed = self._with_siblings(legs)
-        self.last_asked.update(dict.fromkeys(needed, recv_ms))
+        self._follow([leg for leg in needed if leg in self.info], recv_ms)
         ready = [leg for leg in needed if self._is_fresh(leg, recv_ms)]
         self._save("rfq_ws", payload, recv_ms, conn_id, legs=tuple(self._known(leg) for leg in ready))
         if not legs:
@@ -201,7 +209,6 @@ class Recorder:
             self.missing.update(x for x in legs if x not in self.info and x not in self.looked_up)
             watched = [leg for leg in self._with_siblings(legs) if leg in self.info]
             self.requests[rfq_id] = recv_ms, watched
-            self.last_asked.update(dict.fromkeys(watched, recv_ms))
             self._save("rfq_traded", payload, recv_ms, conn_id, legs=tuple(self._known(x) for x in watched),
                        request=rfq_id)
             for leg in watched:
@@ -210,8 +217,10 @@ class Recorder:
 
     def _follow(self, legs: Iterable[str], now: int) -> None:
         """Keep prices up to date until the game starts. Later ones are too fast to quote on and very many."""
+        legs = [x for x in legs if not self._has_started(x, now)]
+        self.last_asked.update(dict.fromkeys(legs, now))
         if self.stream:
-            self.stream.add({self.info[x].token_id for x in legs if not self._has_started(x, now)})
+            self.stream.add({self.info[x].token_id for x in legs})
 
     def _has_started(self, leg: str, now: int) -> bool:
         start = self.info[leg].start_ms
@@ -302,8 +311,16 @@ class Recorder:
         legs = sorted(self.missing)[:MARKETS_PER_CALL]
         if not legs:
             return
-        for market in await self.client.markets_by_legs(legs):
-            self.learn(market)
+        for leg in [None] if len(legs) == 1 else [None, *legs]:
+            try:
+                for market in await self.client.markets_by_legs(legs if leg is None else [leg]):
+                    self.learn(market)
+            except httpx.HTTPStatusError as exc:
+                if exc.response.status_code == 429 or exc.response.status_code >= 500:
+                    raise
+                continue  # one ID was refused, so ask for them one at a time
+            if leg is None:
+                break
         self.missing.difference_update(legs)
         self.looked_up.update(legs)
         self._follow([x for x in legs if x in self.info], self.now_ms())
@@ -390,8 +407,8 @@ class Recorder:
         finally:
             for task in tasks:
                 task.cancel()
-            results = await asyncio.gather(*tasks, return_exceptions=True)
-            if not any(isinstance(x, RecorderFailed) for x in results):  # after a failed write, leave a visible gap
+            await asyncio.gather(*tasks, return_exceptions=True)
+            if not self.write_failed:  # after a failed write, stop there and leave a visible gap
                 self.flush()
 
     async def _drop_unneeded(self) -> None:

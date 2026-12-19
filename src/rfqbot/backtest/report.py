@@ -143,7 +143,7 @@ def _section(events: EventStore, store: DecisionStore, cfg: Config, out: Path, s
             f"<p>The whole feed carried {feed[0] if feed else 0:,} requests and {feed[1] if feed else 0:,} trades, too many to save in full. "
             f"This recording keeps a random sample of {c['received']:,} requests, and every other request that traded. Requests received, "
             "quoted, rejected and expired come from the random sample. Fills and profit come from all "
-            f"{c['trades']:,} trades, {c['trades_quoted']:,} of which we had quoted. For {c['trades_unpriced']:,} no price was on record in time. The execution rate compares all our fills with the "
+            f"{c['trades']:,} trades, {c['trades_quoted']:,} of which we had quoted. For {c['trades_unpriced']:,} we had no recent price on record. The execution rate compares all our fills with the "
             "quotes we would have made on the whole feed, so it is an estimate. Quotes on requests that were not saved do not "
             "use up any limits here, so pending exposure is lower than it would be live.</p>")
     if not c["filled"]:

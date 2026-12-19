@@ -122,7 +122,7 @@ def compute(store: DecisionStore, run: str, trades_only: bool = False, outside_s
             "executed": markets["EXECUTED"], "unknown": markets["UNKNOWN"], "still_open": markets[None],
             "filled": len(fills), "settled": len(settled),
             "trades": sum(r["market"] == "EXECUTED" for r in all_rfqs),
-            "trades_unpriced": sum(r["market"] == "EXECUTED" and r["reason"] == "NO_MARKET_DATA" for r in all_rfqs),
+            "trades_unpriced": sum(r["market"] == "EXECUTED" and r["reason"] in ("NO_MARKET_DATA", "STALE_PRICE") for r in all_rfqs),
             "trades_quoted": sum(r["market"] == "EXECUTED" and r["decision"] == "QUOTED" for r in all_rfqs),
         },
         "rates": {

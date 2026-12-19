@@ -52,7 +52,8 @@ class PolymarketClient:
             if reply.status_code not in (429, 503):
                 reply.raise_for_status()
                 return reply.json()
-            await asyncio.sleep(float(reply.headers.get("Retry-After", 2**attempt)))
+            asked = reply.headers.get("Retry-After", "")  # seconds, or sometimes a date
+            await asyncio.sleep(float(asked) if asked.isdigit() else 2**attempt)
         reply.raise_for_status()
         return {}
 

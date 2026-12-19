@@ -179,7 +179,13 @@ async def test_nothing_is_saved_after_a_failed_write(s, monkeypatch):
     class Feed:
         async def run(self):
             s.send("RFQ_TRADE", rfq="a")
-            raise RecorderFailed("disk full")
+            s.recorder.flush()
+
+    def fail(*args):
+        monkeypatch.undo()  # the disk works again right after
+        raise OSError("disk full")
+
+    monkeypatch.setattr(s.store, "record", fail)
 
     s.stream.run = lambda: asyncio.sleep(60)
     with pytest.raises(RecorderFailed):
@@ -249,17 +255,65 @@ async def test_prices_already_polled_survive_a_later_failure(s, monkeypatch):
     assert len([e for e in s.events(LegPrice) if e.recv_ms == T + 50_000]) == 1
 
 
-def test_a_recording_without_every_trade_cannot_be_continued_with_them(tmp_path):
-    """Rates compare all trades with the whole feed, so one file must not mix both ways of recording."""
-    for first in (True, False):
-        path = tmp_path / f"{first}.db"
-        store = EventStore(path, NORMALIZERS)
-        Recorder(store, MockWorld(seed=1), "live", share=0.01, keep_trades=first)._record(
-            "feed_volume", {"requests": 1, "trades": 1, "keep_trades": first}, T)
-        Recorder(store, MockWorld(seed=1), "live", share=0.01, keep_trades=first)
-        with pytest.raises(RecorderFailed, match="new file"):
-            Recorder(store, MockWorld(seed=1), "live", share=0.01, keep_trades=not first)
-        store.close()
+@pytest.mark.parametrize("first", [True, False])
+def test_one_file_cannot_mix_both_ways_of_recording(tmp_path, first):
+    """Rates compare all trades with the whole feed."""
+    store, world = EventStore(tmp_path / "e.db", NORMALIZERS), MockWorld(seed=1)
+    Recorder(store, world, "live", keep_trades=first)._record("rfq_traded" if first else "rfq_ws", {"type": "x"}, T)
+    Recorder(store, world, "live", keep_trades=first)
+    with pytest.raises(RecorderFailed, match="new file"):
+        Recorder(store, world, "live", keep_trades=not first)
+    Recorder(store, world, "mock", keep_trades=not first)  # another source has its own rates
+    store.close()
+
+
+async def test_one_rejected_leg_does_not_block_the_lookup_of_others(tmp_path):
+    s = Setup(tmp_path / "e.db")
+    good = s.world.markets_by_legs
+
+    async def picky(legs):
+        if "!bad" in legs:
+            reply = httpx.Response(422, request=httpx.Request("GET", "http://x"))
+            raise httpx.HTTPStatusError("bad", request=reply.request, response=reply)
+        return await good(legs)
+
+    s.world.markets_by_legs = picky
+    s.send("RFQ_REQUEST", legs=["!bad", *s.legs])
+    for _ in range(4):
+        await s.recorder.fetch_missing()
+    assert {s.world.token(x) for x in s.legs} <= s.stream.wanted and not s.recorder.missing
+    s.store.close()
+
+
+async def test_a_newly_found_market_is_not_dropped_again_at_once(tmp_path):
+    s = Setup(tmp_path / "e.db")
+    now = s.world.infos[0].start_ms - 3_600_000
+    s.send("RFQ_REQUEST", at=now)
+    await s.recorder.fetch_missing()
+    s.clock.ms = now + 60_000
+    s.recorder.drop_unneeded()
+    assert {s.world.token(x) for x in s.legs} <= s.stream.wanted
+    s.store.close()
+
+
+async def test_an_odd_message_neither_stops_recording_nor_loses_what_waits(s):
+    s.send("RFQ_TRADE", rfq="a")
+    s.recorder.on_rfq('{"type": ["odd"]}', T, "c")
+
+    class Feed:
+        async def run(self):
+            raise RecorderFailed("something else broke, the database is fine")
+
+    s.stream.run = lambda: asyncio.sleep(60)
+    with pytest.raises(RecorderFailed):
+        await s.recorder.run(Feed())
+    assert [e.rfq_id for e in s.events(MarketTrade)] == ["a"]
+
+
+async def test_a_sampled_request_is_followed_even_when_its_prices_are_fresh(s):
+    s.recorder.share = 1.0
+    s.send("RFQ_REQUEST")
+    assert {s.world.token(x) for x in s.legs} <= s.stream.wanted
 
 
 async def test_winner_markets_of_sampled_requests_stay_followed(s):
@@ -269,7 +323,6 @@ async def test_winner_markets_of_sampled_requests_stay_followed(s):
     leg = next(x for x in s.world.leg_ids(game=0) if x not in winners)
     now = s.recorder.info[leg].start_ms - 3_600_000
     s.send("RFQ_REQUEST", legs=[leg], at=now)
-    s.recorder._follow([leg, *winners], now)
     s.clock.ms = now + 60_000
     s.recorder.drop_unneeded()
     assert {s.world.token(x) for x in (leg, *winners)} <= s.stream.wanted

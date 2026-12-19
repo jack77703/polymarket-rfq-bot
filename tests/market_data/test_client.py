@@ -82,7 +82,8 @@ async def test_order_book_requests_are_retried(monkeypatch):
         calls.append(url)
         if len(calls) == 1:
             raise httpx.ReadTimeout("slow")
-        return httpx.Response(429 if len(calls) == 2 else 200, json=[{"asset_id": "t"}], request=httpx.Request("POST", url))
+        return httpx.Response(429 if len(calls) == 2 else 200, json=[{"asset_id": "t"}],
+                              headers={"Retry-After": "Sat, 19 Dec 2026 12:00:00 GMT"}, request=httpx.Request("POST", url))
 
     monkeypatch.setattr(module.asyncio, "sleep", no_wait)
     client = module.PolymarketClient()
