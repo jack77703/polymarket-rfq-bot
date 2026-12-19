@@ -3,6 +3,7 @@ import json
 
 import httpx
 import pytest
+from websockets.asyncio.server import serve
 
 from rfqbot.market_data import client as module
 
@@ -42,36 +43,30 @@ async def test_a_dead_connection_gives_up_with_the_real_error(flaky):
     assert len(calls) == 4
 
 
-async def test_book_stream_reconnects_quickly_after_a_working_connection(monkeypatch):
-    """Only failures in a row may lengthen the wait."""
-    from websockets.asyncio.server import serve
-
-    from rfqbot.market_data import client
-
+@pytest.mark.parametrize("uptime_s, expected", [(0.1, [0, 0, 0]), (0, [1, 2, 3])])
+async def test_book_stream_waits_longer_unless_the_connection_was_stable(monkeypatch, uptime_s, expected):
+    """A server that answers and then drops us at once must not be retried every second."""
     waits, done = [], asyncio.Event()
 
     def backoff(attempt):
         waits.append(attempt)
-        if len(waits) == 4:
+        if len(waits) == 3:
             done.set()
         return 0
 
     async def send_one_book_then_drop(ws):
         await ws.recv()
         await ws.send(json.dumps({"event_type": "book", "asset_id": "t", "bids": [], "asks": []}))
+        await asyncio.sleep(uptime_s)
 
     async with serve(send_one_book_then_drop, "127.0.0.1", 0) as server:
         port = server.sockets[0].getsockname()[1]
-        monkeypatch.setattr(client, "BOOK_WS", f"ws://127.0.0.1:{port}")
-        monkeypatch.setattr(client, "backoff_s", backoff)
-        stream = client.BookStream(lambda message: None, lambda tokens: None)
+        monkeypatch.setattr(module, "BOOK_WS", f"ws://127.0.0.1:{port}")
+        monkeypatch.setattr(module, "backoff_s", backoff)
+        stream = module.BookStream(lambda message: None, lambda tokens: None, stable_after_s=0.08)
         stream.add({"t"})
         task = asyncio.create_task(stream.run())
         async with asyncio.timeout(5):
             await done.wait()
-        server.close()
-        while len(waits) < 12:  # nothing is listening now, so the wait must grow
-            await asyncio.sleep(0.01)
         task.cancel()
-    assert waits[:4] == [0, 0, 0, 0]
-    assert waits[-1] == 5
+    assert waits[:3] == expected

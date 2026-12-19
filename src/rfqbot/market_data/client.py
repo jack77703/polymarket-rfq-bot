@@ -3,6 +3,7 @@
 import asyncio
 import json
 import logging
+import time
 from collections.abc import AsyncIterator, Callable
 
 import httpx
@@ -105,11 +106,12 @@ class PolymarketClient:
 class BookStream:
     """Follows order books for a growing set of tokens on one public WebSocket."""
 
-    def __init__(self, on_message: Callable[[dict], None], on_alive: Callable[[set[str]], None]):
+    def __init__(self, on_message: Callable[[dict], None], on_alive: Callable[[set[str]], None],
+                 stable_after_s: float = 60):
+        self.stable_after_s = stable_after_s  # a connection this old resets the reconnect delay
         self.on_message, self.on_alive = on_message, on_alive
         self.wanted: set[str] = set()
         self._new = asyncio.Event()
-        self._received = False  # whether the current connection delivered anything
 
     def add(self, tokens: set[str]) -> None:
         if not tokens <= self.wanted:
@@ -119,9 +121,9 @@ class BookStream:
     async def run(self) -> None:
         attempt = 0
         while True:
-            self._received = False
             if not self.wanted:
                 await self._new.wait()
+            started = time.monotonic()
             try:
                 async with (
                     connect(BOOK_WS, max_size=None, ping_interval=None, close_timeout=1) as ws,
@@ -135,7 +137,8 @@ class BookStream:
                 raise
             except* (WebSocketException, OSError, TimeoutError) as errors:
                 log.warning("book stream disconnected: %s", type(errors.exceptions[0]).__name__)
-            attempt = 0 if self._received else min(attempt + 1, 5)
+            stable = time.monotonic() - started >= self.stable_after_s
+            attempt = 0 if stable else min(attempt + 1, 5)
             await asyncio.sleep(backoff_s(attempt))
 
     async def _subscribe(self, ws, sent: set[str]) -> None:
@@ -157,7 +160,6 @@ class BookStream:
         while True:
             async with asyncio.timeout(30):
                 text = await ws.recv()
-            self._received = True
             if text == "PONG":
                 self.on_alive(set(sent))
                 continue
