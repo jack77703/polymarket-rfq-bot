@@ -2,7 +2,7 @@
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width">
 <title>RFQ bot system map</title>
-<meta name="claude:search" content="A system diagram and plain-language guide to a paper-trading bot for Polymarket combo RFQs. It shows how messages flow from the feed through a recorder, event log, pricing, risk and paper fills to a report, follows one request step by step, and explains each component. Also known as an architecture diagram or data flow map.">
+<meta name="claude:search" content="A system diagram and plain-language guide to a paper-trading bot for Polymarket combo RFQs. It shows how messages flow from the live feed through a recorder that keeps a random sample plus every trade, then an event log, pricing, risk and paper fills to a report, follows one request step by step, and explains each component. Also known as an architecture diagram or data flow map.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&display=swap">
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#e9eaec,#141517);--ink:light-dark(#0c0d0e,#eeeff1);--panel:light-dark(#fff,#1f2124);--soft:light-dark(#55585e,#a9adb5);--line:light-dark(#c3c6cb,#3a3d42);--hot:light-dark(#c93c00,#ff6a2b)}
@@ -32,12 +32,16 @@ table{width:100%;border-collapse:collapse}th,td{text-align:left;vertical-align:t
 <h1>How the RFQ bot works</h1>
 <p>It listens to people asking for combo prices, works out what it would have quoted, and tracks the result with $50,000 of pretend money. It never sends a quote or an order.</p>
 <figure><div class="scroll">
-<svg viewBox="0 0 1000 776" role="img" aria-label="Four public data sources feed a recorder, which appends to an event log. A simulator and an import of past trades can fill an event log too. The engine reads the log live or in replay, prices each request, checks risk, drafts a quote, decides paper fills and updates the portfolio. Decisions go to a second database and then the report." fill="none" stroke="currentColor" stroke-width="1.5">
+<svg viewBox="0 0 1000 876" role="img" aria-label="Four public data sources feed a recorder. It notes the prices at that moment, waits about two minutes, keeps a random sample plus every request that traded, and appends to an event log. A simulator and an import of past trades can fill an event log too. The engine reads the log live or in replay, prices each request, checks risk, drafts a quote, decides paper fills and updates the portfolio. Decisions go to a second database and then the report." fill="none" stroke="currentColor" stroke-width="1.5">
 <defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="currentColor" stroke="none"/></marker>
 <marker id="h" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="var(--hot)" stroke="none"/></marker></defs>
 <rect x="40" y="24" width="210" height="66"/><rect x="277" y="24" width="210" height="66"/><rect x="513" y="24" width="210" height="66"/><rect x="750" y="24" width="210" height="66"/>
-<path d="M145 90V146" marker-end="url(#a)"/><path d="M382 90V146" marker-end="url(#a)"/><path d="M618 90V146" marker-end="url(#a)"/><path d="M855 90V146" marker-end="url(#a)"/><path d="M500 222V270" marker-end="url(#a)"/><path d="M420 334V388" marker-end="url(#a)"/><path d="M580 334V388" marker-end="url(#a)"/>
-<rect x="40" y="148" width="920" height="74" fill="var(--bg)"/>
+<path d="M145 90V146" marker-end="url(#a)"/><path d="M382 90V146" marker-end="url(#a)"/><path d="M618 90V146" marker-end="url(#a)"/><path d="M855 90V146" marker-end="url(#a)"/>
+<rect x="40" y="148" width="920" height="174" fill="var(--bg)"/>
+<rect x="62" y="212" width="196" height="76" fill="var(--panel)"/><rect x="288" y="212" width="196" height="76" fill="var(--panel)"/><rect x="514" y="212" width="196" height="76" fill="var(--panel)"/><rect x="740" y="212" width="198" height="76" fill="var(--panel)"/>
+<path d="M258 250H286" marker-end="url(#a)"/><path d="M484 250H512" marker-end="url(#a)"/><path d="M710 250H738" marker-end="url(#a)"/>
+<g transform="translate(0 100)"><path d="M500 222V270" marker-end="url(#a)"/>
+<path d="M420 334V388" marker-end="url(#a)"/><path d="M580 334V388" marker-end="url(#a)"/>
 <rect x="300" y="272" width="400" height="62" rx="20" fill="var(--bg)"/>
 <rect x="40" y="272" width="196" height="62" stroke-dasharray="5 4"/><rect x="764" y="272" width="196" height="62" stroke-dasharray="5 4"/><path d="M236 303H298" marker-end="url(#a)"/><path d="M764 303H702" marker-end="url(#a)"/>
 <rect x="40" y="390" width="920" height="258" stroke-width="2.5"/>
@@ -48,26 +52,29 @@ table{width:100%;border-collapse:collapse}th,td{text-align:left;vertical-align:t
 <path d="M300 648V696" marker-end="url(#a)"/><path d="M460 728H556" marker-end="url(#a)"/>
 <rect x="140" y="698" width="320" height="60" rx="20" fill="var(--bg)"/><rect x="558" y="698" width="302" height="60"/>
 <g fill="currentColor" stroke="none" font-size="15" font-weight="600" text-anchor="middle">
-<text x="145" y="52">RFQ feed</text><text x="382" y="52">Order books</text><text x="618" y="52">Market list</text><text x="855" y="52">Results</text>
-<text x="500" y="178" font-size="17">Recorder</text><text x="500" y="298">events.db</text><text x="138" y="298">Simulator</text><text x="862" y="298">Past trades</text>
+<text x="500" y="298">events.db</text><text x="138" y="298">Simulator</text><text x="862" y="298">Past trades</text>
 <text x="140" y="477">Leg prices</text><text x="320" y="477">Combo price</text><text x="500" y="477">Risk check</text><text x="680" y="477">Draft quote</text><text x="860" y="477">Paper fill</text>
 <text x="320" y="599">Correlation table</text><text x="790" y="599">Portfolio</text><text x="300" y="724">decisions.db</text><text x="709" y="724">Report</text></g>
 <text x="62" y="422" fill="currentColor" stroke="none" font-size="17" font-weight="600">Engine: the same code live and in replay</text>
 <g fill="var(--soft)" stroke="none" font-size="13" text-anchor="middle">
-<text x="145" y="73">requests and trades</text><text x="382" y="73">best prices and depth</text><text x="618" y="73">teams, lines, start times</text><text x="855" y="73">final payout of each leg</text>
-<text x="500" y="203">always on, only listens, saves each message before using it</text><text x="500" y="320">every message, in arrival order</text><text x="138" y="320">made-up games and requests</text><text x="862" y="320">real, from the blockchain</text>
+<text x="500" y="320">every saved message, in arrival order</text><text x="138" y="320">made-up games and requests</text><text x="862" y="320">real, from the blockchain</text>
 <text x="140" y="501">chance of each leg</text><text x="320" y="501">links the legs</text><text x="500" y="501">room under limits</text><text x="680" y="501">stored, never sent</text><text x="860" y="501">would we have won?</text>
 <text x="320" y="618">from finished games</text><text x="790" y="618">$50k cash, positions, profit and loss</text><text x="300" y="744">quotes, reasons, fills</text><text x="709" y="744">charts, rates, sensitivity</text></g>
-<g fill="currentColor" stroke="none" font-size="13"><text x="408" y="366" text-anchor="end">live: as it arrives</text><text x="592" y="366">replay: same order, later</text><text x="512" y="250">appends</text><text x="850" y="553" text-anchor="end">adds a position</text><text x="312" y="676">writes every decision</text></g>
-<text x="512" y="562" fill="var(--hot)" stroke="none" font-size="13" font-weight="600">how full are we?</text>
+<g fill="currentColor" stroke="none" font-size="13"><text x="408" y="366" text-anchor="end">live: as it arrives</text><text x="592" y="366">replay: same order, later</text><text x="512" y="250">writes in the original order</text><text x="850" y="553" text-anchor="end">adds a position</text><text x="312" y="676">writes every decision</text></g>
+<text x="512" y="562" fill="var(--hot)" stroke="none" font-size="13" font-weight="600">how full are we?</text></g>
+<g fill="currentColor" stroke="none" font-size="15" font-weight="600" text-anchor="middle"><text x="145" y="52">RFQ feed</text><text x="382" y="52">Order books</text><text x="618" y="52">Market list</text><text x="855" y="52">Results</text>
+<text x="160" y="245">Listen</text><text x="386" y="245">Note prices now</text><text x="612" y="245">Wait 2 min 15 s</text><text x="839" y="245">Keep or drop</text></g>
+<text x="62" y="184" fill="currentColor" stroke="none" font-size="17" font-weight="600">Recorder: always on, only listens</text>
+<g fill="var(--soft)" stroke="none" font-size="13" text-anchor="middle"><text x="145" y="73">about 19,000 requests a minute</text><text x="382" y="73">best prices and depth</text><text x="618" y="73">teams, lines, start times</text><text x="855" y="73">final payout of each leg</text>
+<text x="160" y="268">count every message</text><text x="386" y="268">of every leg asked about</text><text x="612" y="268">did this request trade?</text><text x="839" y="268">1% sample + every trade</text></g>
 </svg></div>
-<figcaption>Read it top to bottom. Dashed boxes are other ways to fill an event log: the backtests use both. The orange loop is the key one: as the book fills up, new quotes get more expensive, smaller, or are refused.</figcaption></figure>
+<figcaption>Read it top to bottom. The recorder can also save at once, without the wait, when the engine quotes live. Dashed boxes are other ways to fill an event log: the backtests use both. The orange loop is the key one: as the book fills up, new quotes get more expensive, smaller, or are refused.</figcaption></figure>
 </header>
 <section class="wide">
 <h2>Follow one request through it</h2>
 <ol>
-<li><b>A request arrives</b><span>Someone wants about $39 of "Team A wins" and "over 1.5 goals" in one soccer game. The recorder saves the request and the current price of both legs.</span><em>400 ms to quote</em></li>
-<li><b>Price each leg</b><span>The order books give the chance of each part alone. Thin, stale or already started markets are rejected here.</span><em>59.3% and 76.7%</em></li>
+<li><b>A request arrives</b><span>Someone wants about $39 of "Team A wins" and "over 1.5 goals" in one soccer game. The recorder notes the request and the current price of both legs.</span><em>400 ms to quote</em></li>
+<li><b>Price each leg</b><span>The order books give the chance of each part alone. Thin, stale or already started markets are rejected here.</span><em>Win 59.3%<br>Over 76.7%</em></li>
 <li><b>Price them together</b><span>Multiplying gives 45.5%. But a team that wins has scored, so "over 1.5" is more likely too. The table of final scores accounts for that.</span><em>48.2%</em></li>
 <li><b>Check the risk</b><span>The fullest limit this touches is 71% used, so the bot still quotes but charges more. From 75% it would also shrink the size, and at 100% refuse.</span><em>$38 at risk</em></li>
 <li><b>Draft the quote</b><span>Margins are added for profit, uncertainty and inventory. Each one is saved with its reason.</span><em>50.9 cents</em></li>
@@ -81,10 +88,11 @@ table{width:100%;border-collapse:collapse}th,td{text-align:left;vertical-align:t
 <table class="stack"><thead><tr><th>Part</th><th>Its job</th><th>What it protects against</th><th>Status</th></tr></thead><tbody id="parts"></tbody></table>
 </section>
 <section class="wide">
-<h2>Three ideas that hold it together</h2>
+<h2>Four ideas that hold it together</h2>
 <ol>
 <li><b>Recording is separate</b><span>Missed requests can't be downloaded later. If pricing crashes, recording carries on.</span><em></em></li>
 <li><b>One engine, two uses</b><span>The backtest feeds saved messages through the same code in the order they arrived. It can't see a result before the moment we learned it.</span><em></em></li>
+<li><b>Rates and profit use different data</b><span>Every trade is kept, but only 1% of other requests. So rates come from the random sample, and profit comes from all trades. Mixing them would make trades look far too common.</span><em></em></li>
 <li><b>Fills are estimates</b><span>We never send quotes, so we can't know for sure what we would have won. The report shows strict, middle and generous versions.</span><em></em></li>
 </ol>
 </section>
@@ -96,16 +104,16 @@ table{width:100%;border-collapse:collapse}th,td{text-align:left;vertical-align:t
 <tr><td>Does the whole system work?</td><td>Yes. It quoted 2,724 of 3,000 requests and won 503.</td><td>Simulated requests</td></tr>
 <tr><td>Are its prices realistic?</td><td>Yes. 75% to 80% of real trades were within 1 cent of our fair price.</td><td>2,649 real trades</td></tr>
 <tr><td>Would it make money?</td><td>Not yet. It lost $1,786 and $2,410 in two samples. It mostly wins when real makers charge more than our fair price, probably because they know more.</td><td>217 paper fills on 5,861 real trades</td></tr>
-<tr><td>Does it work on the live feed?</td><td>Unknown. It has never logged in.</td><td>Tested on a mock feed only</td></tr>
+<tr><td>Does it work on the live feed?</td><td>Yes. It logs in, records and reconnects, and the report runs on live data. Live profit isn't known yet, because a long recording is still running.</td><td>Connected since 19 December 2026</td></tr>
 </tbody></table>
 </section>
 <script>{
 const rows=[
-["Recorder","Logs in to the feed, saves requests, trades, leg prices and results. Reconnects by itself.","Lost data. Every disconnect is marked, and requests caught in it are marked unknown, not expired.","Built. Tested on the mock feed, not the live feed"],
+["Recorder","Logs in to the live feed and saves a random 1% of combos plus every trade, with leg prices and results. Reconnects by itself.","Lost data. Every disconnect is marked, and requests caught in it are marked unknown, not expired.","Built. Running on the live feed"],
 ["events.db","The permanent record. Raw messages can't be edited or deleted.","Arguments about what happened, and lookahead in the backtest.","Built"],
 ["Simulator","Plays made-up games, prices and requests, so the whole system can be tested with no account.","Waiting for real data before finding bugs. Its results are labeled as simulated.","Built"],
 ["Past trades","Downloads real combo trades from the blockchain, then adds leg prices and results.","Having no real trades to test on. It holds no unfilled requests, so it can't give quote rates.","Built. 5,861 real trades loaded"],
-["Leg prices","Turns an order book into a probability and an uncertainty.","Quoting from a thin, old or in-play market.","Built"],
+["Leg prices","Turns an order book into a probability and an uncertainty. Prices are followed until the game starts.","Quoting from a thin, old or in-play market.","Built"],
 ["Combo price","Soccer legs share one table of final scores. Other sports link the winning margin and total points.","Underpricing legs that tend to win together. Impossible combos are rejected.","Built"],
 ["Correlation table","Measures how often leg types win together in finished games. Small samples stay near a cautious default.","Trusting a pattern seen in only a few games.","Built. 1,091 real games for live use; the simulated backtest uses its own games"],
 ["Risk check","Limits loss per request ($500), market ($1,500), game ($2,500), topic ($5,000) and in total ($30,000). Also caps the average loss in the worst 1% of outcomes ($5,000), and stops quoting after a $2,500 fall in a day.","One bad game sinking the account.","Built"],
