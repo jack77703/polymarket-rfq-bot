@@ -4,7 +4,7 @@ from dataclasses import replace
 
 import pytest
 
-from rfqbot.cli import PAST_TRADES
+from rfqbot.cli import PAST_TRADES, single_writer
 from rfqbot.config import DEFAULT
 from rfqbot.engine.league import League
 from rfqbot.pricing.strategies import load_trades
@@ -114,3 +114,11 @@ def test_table_lists_every_strategy(log):
     table = league.table()
     assert [r["strategy"] for r in table] == ["current", "recalibrated", "win_logistic", "win_trees", "careful"]
     assert all(r["value"] > 0 for r in table)
+
+
+def test_a_second_league_on_the_same_folder_is_refused(tmp_path):
+    def use():
+        return single_writer(tmp_path / "out", "paper trading")
+
+    with use(), pytest.raises(SystemExit, match="already paper trading"), use():
+        pass

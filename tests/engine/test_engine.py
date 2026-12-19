@@ -6,6 +6,7 @@ import pytest
 from rfqbot.config import DEFAULT
 from rfqbot.engine.engine import Engine
 from rfqbot.pricing.correlation import fit
+from rfqbot.pricing.quote import Plan
 from rfqbot.store.decisions import TABLES, DecisionStore
 from rfqbot.types import E6, FeedGap, LegPrice, LegSettled, MarketInfo, MarketTrade, RfqReceived
 
@@ -311,3 +312,32 @@ def test_rebuilding_from_the_events_reaches_the_same_decisions(tmp_path):
         b.engine.on_event(event)
     for table in TABLES:
         assert a.rows(table) == b.rows(table), table
+
+
+class FixedPlan:
+    def __init__(self, plan):
+        self.result, self.seen = plan, []
+
+    def plan(self, fair, x):
+        self.seen.append(x)
+        return self.result
+
+
+def test_a_corrected_fair_price_does_not_change_how_positions_are_valued():
+    rig = Rig().ready()
+    rig.engine.strategy = FixedPlan(Plan("why", fair=0.30))
+    rig.rfq()
+    rig.trade(size=20)
+    assert rig.rows("fills")
+    opened = rig.engine.equity_e6()
+    rig.engine._mark_book()
+    assert rig.engine.equity_e6() == pytest.approx(opened, abs=E6 // 100)
+
+
+def test_strategies_see_every_request_size_in_dollars():
+    rig = Rig().ready()
+    rig.engine.strategy = FixedPlan(None)
+    rig.rfq("buy", size=36)
+    rig.rfq("sell", ms=1_100, direction="SELL", size=100)  # shares worth 0.36 each
+    bought, sold = rig.engine.strategy.seen[0], rig.engine.strategy.seen[-1]
+    assert bought[5] == 1 and sold[5] == -1 and bought[6] == pytest.approx(sold[6], abs=0.01)

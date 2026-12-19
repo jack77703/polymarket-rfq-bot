@@ -22,14 +22,14 @@ HISTORY = Path(__file__).parents[2] / "sample_data/history"  # real finished gam
 
 
 @contextlib.contextmanager
-def single_writer(db: Path):
-    """Only one recorder may write an event log."""
+def single_writer(db: Path, doing: str = "recording"):
+    """Only one program at a time may write this file or folder."""
     db.parent.mkdir(parents=True, exist_ok=True)
     with open(f"{db}.lock", "w") as lock:
         try:
             fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
         except BlockingIOError:
-            raise SystemExit(f"{db} is already recording in another window") from None
+            raise SystemExit(f"{db} is already {doing} in another window") from None
         yield
 
 
@@ -213,8 +213,12 @@ def _league(args) -> None:
 
     if not args.db.exists():
         raise SystemExit(f"{args.db} does not exist. Record something first with `rfqbot record`.")
-    league = League(EventStore(args.db, read_only=True), args.out, DEFAULT, load_trades(PAST_TRADES), load_history(HISTORY))
+    with single_writer(args.out, "paper trading"):
+        _follow_league(args, League(EventStore(args.db, read_only=True), args.out, DEFAULT,
+                                    load_trades(PAST_TRADES), load_history(HISTORY)))
 
+
+def _follow_league(args, league) -> None:
     def show() -> None:
         print(f"\n{time.strftime('%d %b %H:%M')}  {'strategy':<14}{'trades':>8}{'quoted':>8}{'fills':>7}{'settled':>9}"
               f"{'expected':>10}{'realized':>10}{'value':>12}")

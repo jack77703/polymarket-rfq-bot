@@ -31,11 +31,27 @@ ENOUGH = 200  # settled trades needed before anything is learned
 NEVER = 2**62
 
 
+def edges(fair: float, side: int, margins: np.ndarray = MARGINS) -> np.ndarray:
+    """What each margin really earns once the quote is rounded to a whole tick, as build_quote does.
+
+    Not a number where the quote would not be between 0 and 1.
+    """
+    exact = round(fair * E6) + side * np.round(np.asarray(margins, dtype=float) * E6)
+    tick = round(TICK * E6)
+    quote = side * np.ceil(side * exact / tick) * tick
+    return np.where((quote > 0) & (quote < E6), side * (quote / E6 - fair), np.nan)
+
+
+def beats(gap, edge):
+    """Would a quote with this edge have beaten the real trade? False where there is no quote."""
+    return np.asarray(gap) - edge >= TICK - 1e-9
+
+
 def features(fair: float, independent: float, fair_lo: float, fair_hi: float, legs: int, same_game: bool, side: int,
-             size_e6: int, category: str) -> list[float]:
+             dollars: float, category: str) -> list[float]:
     """Everything here is known when the request arrives. side is +1 when the requester buys YES from us."""
     return [fair, fair * (1 - fair), independent - fair, legs, int(same_game), side,
-            float(np.log(max(size_e6, 1) / E6)), fair_hi - fair_lo, *(int(category == s) for s in SPORTS)]
+            float(np.log(max(dollars, 0.01))), fair_hi - fair_lo, *(int(category == s) for s in SPORTS)]
 
 
 def quoted_trades(events: EventStore, store: DecisionStore, run: str) -> list[dict]:
@@ -52,6 +68,7 @@ def quoted_trades(events: EventStore, store: DecisionStore, run: str) -> list[di
     for leg, payout, ms in events.db.execute("SELECT leg_id, payout_e6, recv_ms FROM settlements"):
         paid[leg], known[leg] = payout, ms
     results = resolved_combos(legs, paid)
+    units = dict(events.db.execute("SELECT rfq_id, size_unit FROM rfqs"))
     traded_ms = dict(events.db.execute("SELECT rfq_id, recv_ms FROM market_trades"))
     out = []
     for r in rfqs:
@@ -64,7 +81,8 @@ def quoted_trades(events: EventStore, store: DecisionStore, run: str) -> list[di
             "shares": min(q["shares_e6"], r["trade_size_e6"]) / E6, "paid": results.get(r["rfq_id"]),
             "known": max((known.get(x, NEVER) for x in legs[r["rfq_id"]]), default=NEVER),
             "x": features(fair, q["independent_e6"] / E6, q["fair_lo_e6"] / E6, q["fair_hi_e6"] / E6, r["legs"],
-                          r["same_game"], side, r["size_e6"], r["category"])})
+                          r["same_game"], side, r["size_e6"] / E6 * (fair if units[r["rfq_id"]] == "shares" else 1),
+                          r["category"])})
     return out
 
 
@@ -94,7 +112,7 @@ class WinChance:
 
     def __init__(self, trades: list[dict], kind: str):
         x = self._table([r["x"] for r in trades])
-        y = np.array([r["gap"] - m >= TICK for r in trades for m in MARGINS]).astype(int)
+        y = np.concatenate([beats(r["gap"], edges(r["fair"], r["side"])) for r in trades]).astype(int)
         if kind == "logistic":
             self.model = make_pipeline(StandardScaler(), LogisticRegression(alpha=10, max_iter=500))
         else:
@@ -105,7 +123,11 @@ class WinChance:
 
     @staticmethod
     def _table(xs: Sequence[list[float]]) -> np.ndarray:
-        return np.array([[m, np.log(m), *x] for x in xs for m in MARGINS], dtype=float)
+        rows = []
+        for x in xs:
+            edge = edges(x[0], x[5])
+            rows += [[e, np.log(e), *x] for e in np.where(np.isnan(edge), MARGINS, edge)]
+        return np.array(rows, dtype=float)
 
     def __call__(self, xs: Sequence[list[float]]) -> np.ndarray:
         return self.model.predict_proba(self._table(xs))[:, 1].reshape(len(xs), -1)
@@ -117,8 +139,8 @@ def loss_to_informed(settled: list[dict]) -> np.ndarray:
     With few fills, the average is pulled toward the cautious guess that the real maker's price was right.
     """
     out = []
-    for m in MARGINS:
-        won = [r for r in settled if r["gap"] - m >= TICK]
+    for i, m in enumerate(MARGINS):
+        won = [r for r in settled if beats(r["gap"], edges(r["fair"], r["side"])[i])]
         actual = sum(r["side"] * (r["paid"] - r["fair"]) for r in won)
         cautious = float(np.mean([r["gap"] for r in won])) if won else m
         out.append((actual + CAUTION * cautious) / (len(won) + CAUTION))
@@ -140,8 +162,11 @@ class LearnedMargin:
     def plan(self, fair: float, x: list[float]) -> Plan | RejectReason | None:
         if self.chance is None:
             return None
+        edge = edges(fair, x[5])
+        if np.isnan(edge).all():
+            return RejectReason.PRICE_OUT_OF_RANGE
         chance = self.chance([x])[0]
-        value = chance * (MARGINS - self.cost)
+        value = np.nan_to_num(chance * (edge - self.cost), nan=-1.0)
         best = int(value.argmax())
         if value[best] <= 0:
             return RejectReason.NO_EDGE

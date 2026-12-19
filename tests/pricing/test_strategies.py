@@ -11,6 +11,8 @@ from rfqbot.pricing.strategies import (
     MARGINS,
     LearnedMargin,
     RecalibratedFair,
+    beats,
+    edges,
     features,
     known_before,
     load_trades,
@@ -26,7 +28,7 @@ def trade(i, gap, paid=0.0, ms=0, traded_ms=10, known=20):
     fair = 0.4
     return {"id": str(i), "ms": ms, "traded_ms": traded_ms, "event": f"e{i}", "side": 1, "fair": fair,
             "independent": 0.36, "traded": fair + gap, "gap": gap, "ours": 0.02, "shares": 10.0, "paid": paid,
-            "known": known, "x": features(fair, 0.36, 0.39, 0.41, 2, False, 1, 100_000_000, "nfl")}
+            "known": known, "x": features(fair, 0.36, 0.39, 0.41, 2, False, 1, 100, "nfl")}
 
 
 def many(gap_of, paid_of, n=400):
@@ -94,3 +96,29 @@ def test_saved_trades_read_back_the_same(tmp_path):
     rows = [trade(1, 0.01), trade(2, 0.02, paid=None)]
     save_trades(rows, tmp_path / "t.gz")
     assert load_trades(tmp_path / "t.gz") == rows
+
+
+@pytest.mark.parametrize("direction, side", [("BUY", 1), ("SELL", -1)])
+@pytest.mark.parametrize("fair", [0.4, 0.40037, 0.0081, 0.9934])
+def test_edges_match_the_quotes_the_bot_really_makes(direction, side, fair):
+    price = ComboPrice(fair, fair, fair, fair, (("a", 0.01), ("b", 0.01)), 0)
+    for m, edge in zip(MARGINS, edges(fair, side), strict=True):
+        q = build_quote(direction, price, ESTS, InventoryView(0, True), DEFAULT, Plan("why", margin=m))
+        if np.isnan(edge):
+            assert q is RejectReason.PRICE_OUT_OF_RANGE
+        else:
+            assert q.edge_per_share_e6 == pytest.approx(edge * 1e6, abs=1)
+
+
+def test_a_margin_that_only_wins_before_rounding_does_not_count():
+    [edge] = edges(0.4005, 1, [0.001])  # quotes 0.402, not 0.4015
+    assert edge == pytest.approx(0.0015)
+    assert not beats(0.0021, edge) and beats(0.0025, edge)
+
+
+def test_cheap_sell_gets_a_margin_that_leaves_a_valid_price():
+    rows = many(lambda r: r.uniform(0.05, 0.11), lambda r: 0.0)  # high margins nearly always win
+    s = LearnedMargin("logistic")
+    s.fit(rows, rows)
+    plan = s.plan(0.008, features(0.008, 0.008, 0.008, 0.008, 2, False, -1, 100, "nfl"))
+    assert 0 < plan.margin < 0.008

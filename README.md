@@ -189,14 +189,17 @@ They learn from 2,790 real trades and are refitted at each UTC midnight, on trad
 | Method | Fills | P&L | 95% range |
 |---|---|---|---|
 | Current bot | 144 | -$4,011 | -$7,931 to -$896 |
-| Win chance, logistic | 82 | -$1,415 | -$2,777 to -$178 |
-| Win chance, trees | 85 | -$860 | -$2,180 to $273 |
+| Current bot, recalibrated fair price | 262 | $178 | -$1,554 to $1,848 |
+| Win chance, logistic | 85 | -$1,299 | -$2,647 to -$94 |
+| Win chance, trees | 84 | -$827 | -$2,079 to $257 |
 | Careful | 0 | $0 | no trades |
 
-No method made money. The learned margins lose less mainly because they trade less. No forecasting model was clearly
-better than our fair price. When the real maker charged at least 5 cents more than our fair price, the results
-moved against us by 16.6 cents on average, about the same as the maker's extra charge (16.1 cents). In other words, the
-maker was right and we were wrong. That is why wider or smarter margins alone do not fix the loss.
+No method is proven to make money. Recalibrating the fair price did best, but its range includes losses as large as its
+gains, and we picked it out after looking at several methods, so it needs new data to confirm it. The learned margins lose
+less mainly because they trade less.
+
+When the real maker charged at least 5 cents more than our fair price, the results moved against us by 16.6 cents on
+average, about the same as the maker's extra charge (16.1 cents). In other words, the maker was right and we were wrong.
 
 ## Known limits
 

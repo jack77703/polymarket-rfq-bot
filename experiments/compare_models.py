@@ -19,9 +19,10 @@ from sklearn.preprocessing import StandardScaler
 from rfqbot.cli import PAST_TRADES
 from rfqbot.pricing.strategies import (
     ENOUGH,
-    MARGINS,
-    TICK,
+    RecalibratedFair,
     WinChance,
+    beats,
+    edges,
     known_before,
     load_trades,
     logit,
@@ -68,7 +69,7 @@ def pnl(rows: list[dict], margins: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
     """Dollars made on each trade at the given margin. A margin that is not a number means no quote."""
     gap, side, fair, paid, shares = (np.array([r[k] for r in rows], dtype=float)
                                      for k in ("gap", "side", "fair", "paid", "shares"))
-    filled = gap - margins >= TICK - 1e-9
+    filled = beats(gap, margins)
     return np.where(filled, shares * (margins - side * (paid - fair)), 0.0), filled
 
 
@@ -98,15 +99,23 @@ def main(rows: list[dict]) -> None:
             predicted[name].append(p)
         chosen["Bot today"].append(np.array([r["ours"] for r in test]))
         for cents in (0.2, 0.5, 1, 2, 3, 5):
-            chosen[f"Fixed {cents} cents"].append(np.full(len(test), cents / 100))
+            chosen[f"Fixed {cents} cents"].append(np.array([edges(r["fair"], r["side"], [cents / 100])[0] for r in test]))
+        recalibrated = RecalibratedFair()
+        recalibrated.fit(past, past_settled)
+        # Today's margin added to the corrected fair price, measured from our usual fair price.
+        chosen["Bot today, recalibrated fair price"].append(np.array([
+            edges(r["fair"], r["side"], [r["side"] * (recalibrated.plan(r["fair"], []).fair - r["fair"]) + r["ours"]])[0]
+            for r in test]))
         cost = loss_to_informed(past_settled)
+        edge = np.array([edges(r["fair"], r["side"]) for r in test])
+        rows_at = np.arange(len(test))
         for name in ("logistic", "trees"):
             p = WinChance(past, name)([r["x"] for r in test])
-            chosen[f"Win chance ({name})"].append(MARGINS[(p * MARGINS).argmax(axis=1)])
-            value = p * (MARGINS - cost)
+            chosen[f"Win chance ({name})"].append(edge[rows_at, np.nan_to_num(p * edge, nan=-1).argmax(axis=1)])
+            value = np.nan_to_num(p * (edge - cost), nan=-1)
             best = value.argmax(axis=1)
             chosen[f"Win chance ({name}) + informed traders"].append(
-                np.where(value.max(axis=1) > 0, MARGINS[best], np.nan))
+                np.where(value.max(axis=1) > 0, edge[rows_at, best], np.nan))
 
     won = np.array([r["paid"] for r in tested])
     base = np.clip(np.concatenate(predicted["Our model"]), 1e-4, 1 - 1e-4)

@@ -21,7 +21,7 @@ from rfqbot.risk.limits import SizeDecision, blocked_by, decide_size, touched_us
 from rfqbot.risk.portfolio import Portfolio, Position, Settled
 from rfqbot.risk.scenario import BookScenario
 from rfqbot.store.decisions import DecisionStore
-from rfqbot.types import E6, Event, FeedGap, LegPrice, LegSettled, MarketInfo, MarketTrade, RfqReceived
+from rfqbot.types import E6, Event, FeedGap, LegPrice, LegSettled, MarketInfo, MarketTrade, RfqReceived, to_e6
 
 MARK_MS, HOUR_MS, DAY_MS = 300_000, 3_600_000, 86_400_000
 Latency = Callable[[str, int, int], int]  # (RFQ ID, revision, time now) to milliseconds needed
@@ -249,9 +249,10 @@ class Engine:
             from rfqbot.pricing.strategies import features
 
             kinds, games = {category(i) for i in infos}, [i.event_id for i in infos]
+            dollars = rfq.size_e6 / E6 * (price.fair if rfq.size_unit == "shares" else 1)
             plan = self.strategy.plan(price.fair, features(
                 price.fair, price.independent, price.fair_lo, price.fair_hi, len(legs), len(set(games)) < len(games),
-                1 if rfq.direction == "BUY" else -1, rfq.size_e6, kinds.pop() if len(kinds) == 1 else "mixed"))
+                1 if rfq.direction == "BUY" else -1, dollars, kinds.pop() if len(kinds) == 1 else "mixed"))
             if isinstance(plan, RejectReason):
                 return str(plan)
 
@@ -410,7 +411,7 @@ class Engine:
         side = "NO" if rfq.direction == "BUY" else "YES"
         price = E6 - quote.quote_e6 if side == "NO" else quote.quote_e6
         position = Position(rfq.rfq_id, side, shares, -(-shares * price // E6), tuple(i.leg_id for i in item.infos),
-                            quote.fair_e6, self.now)
+                            to_e6(item.final.price.fair), self.now)  # every strategy is valued by the same model
         if not reserved and (limit := blocked_by(position.cost_e6, item.infos, self.portfolio, self.scenario.es_e6, self.cfg)):
             self._log(rfq.rfq_id, "NOT_FILLED", f"reported too late to fit the {limit} limit")
             return
