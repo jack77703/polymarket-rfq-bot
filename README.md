@@ -4,6 +4,26 @@ Listens for combo (parlay) requests on Polymarket, works out what it would quote
 replays recorded requests to measure how it did. **It never sends a quote or an order.** The only message it can send on
 the RFQ socket is the login.
 
+## Summary
+
+**What it does.** Records the live request feed, prices each combo with a model of how its legs are linked, sizes the quote
+against risk limits, and replays recordings through the same engine that runs live.
+
+**What happened on real trades.** Replaying 2,888 real trades from the Polygon blockchain, it quoted 47% and won 98. It expected
+to make $357 on the settled ones and lost $2,410 (95% range -$5,259 to -$310). A replay of the live feed is being added.
+
+**What I learned**
+- **Prices were mostly right.** 75% to 80% of real trades were within 1 cent of our fair price.
+- **Winning was the problem.** We win mostly when other makers ask for more, and they were usually right to. The evidence points
+  to adverse selection, but two samples from one week cannot prove it.
+- **Links between legs matter in soccer.** The score model clearly beats multiplying the legs. For the NFL, NBA and college
+  football there is no proven gain.
+- **Learned margins and a recalibrated price** lost less in tests, but none is proven to make money.
+
+**Where to look first:** [results](#results), [how correlations are estimated](#how-correlations-are-estimated),
+[known limits](#known-limits), [what production would need](#what-production-would-need), and [CHECKLIST.md](CHECKLIST.md), which
+maps each requirement to its evidence.
+
 ## Quick start
 
 Needs [uv](https://docs.astral.sh/uv/). No account and no network are needed after the install.
@@ -19,6 +39,7 @@ uv run pytest               # run the tests
 |---|---|
 | `rfqbot record --mock` | Record from a local mock feed that drops the connection on purpose |
 | `rfqbot run` | Paper-quote on RFQs while a recorder is saving them. Run it in a second window |
+| `rfqbot league` | Paper trade five pricing strategies side by side on a recording. See [Trying other models](#trying-other-models) |
 | `rfqbot explain <rfq_id>` | Show each pricing step and the full history of one RFQ |
 | `rfqbot report` | Backtest a recorded event log and write the HTML report |
 | `rfqbot setup-credentials`, `check-live`, `record` | Connect to the real feed |
@@ -122,10 +143,10 @@ from just before each trade and the real results.
 | 95% range | -$3,928 to $216 | -$5,259 to -$310 |
 | Maximum downswing, upswing | $2,416, $398 | $2,665, $647 |
 
-**The bot would have lost money, and the reason is clear.** Its prices usually agree with the market. But a maker only wins the
+**The bot would have lost money, most likely to better informed makers.** Its prices usually agree with the market. But a maker only wins the
 requests where it is cheaper than everyone else, and 197 of the 217 fills were ones where the real maker charged at least 2
-cents more than our fair price. Those makers probably had fresher information. This is adverse selection, and it costs more
-than the margin we charge. The correlation setting does not change this: the loss is similar in every sensitivity run.
+cents more than our fair price. Those makers probably had fresher information. That would be adverse selection, costing more
+than the margin we charge. It fits the evidence, but the samples are too small to rule out other causes. The correlation setting does not change this: the loss is similar in every sensitivity run.
 
 What I would try next, on new data: live order books instead of one-minute prices, so that wide or moving markets are refused;
 no quotes in the last minutes before a start; and a wider margin for esports and tennis, where the losses were largest. None of
@@ -203,8 +224,8 @@ average, about the same as the maker's extra charge (16.1 cents). In other words
 
 ## Known limits
 
-- **The live feed has only run briefly.** The bot first logged in and recorded real requests on 19 December 2026. Reconnects are
-  tested on a mock server, not yet on the real feed. No backtest result here uses live data.
+- **The live recording is short.** It started on 19 December 2026, so it covers one weekend. The backtest results above do not use it
+  yet. Reconnects are tested mostly on a mock server.
 - The live feed sends about 19,000 requests a minute but only about 10 trades. `rfqbot record` therefore saves every message for a
   random 1 in 100 combos (`--share`), and a count of everything it skipped.
 - `rfqbot record --keep-trades` also saves every other request that traded, with the prices known when it arrived. Which requests will
@@ -226,6 +247,20 @@ average, about the same as the maker's extra charge (16.1 cents). In other words
 - Past order books are not public, so real trades are priced from one-minute prices with an assumed uncertainty. The request time
   is assumed to be 5 seconds before the trade.
 - Both real samples come from the same week, so they are not two independent tests.
+
+## What production would need
+
+This is a paper-trading project. Before it could quote for real, I would add:
+
+- **Speed.** Makers have about 0.3 seconds to answer. I would move the feed, the order books and the quoting path to Rust, and keep
+  Python for research, model fitting and reports. The event log is a clean boundary between the two.
+- **Quoting and real fills.** Signed quotes, confirmations, and reconciling our positions with the exchange. Real fills would replace
+  the estimated ones, which are the weakest part of this backtest.
+- **Safety.** A kill switch, hard limits checked outside the pricing code, and quotes withdrawn as soon as prices go stale.
+- **Monitoring.** Alerts on feed gaps, stale books, quote delay, and results drifting away from expected profit.
+- **Scale.** The feed sends about 19,000 requests a minute and this version samples them. Pricing them all needs shared caches for leg
+  prices and game models, and storage built for that volume instead of SQLite.
+- **Proof.** A profit on unseen data with the whole 95% range above zero, then very small real quotes.
 
 ## Layout
 

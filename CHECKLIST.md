@@ -6,7 +6,7 @@ Each requirement, where it is built, and how to check it. "Partly" means it work
 
 | Requirement | Status | Where | Evidence |
 |---|---|---|---|
-| Listen for new RFQs and lifecycle updates | Partly | `sources/rfq_ws.py`, `recorder.py` | Connected to the live feed on 19 December 2026. Records a random share of combos plus every trade, because the full feed is about 19,000 requests a minute. No long recording has been replayed yet |
+| Listen for new RFQs and lifecycle updates | Done | `sources/rfq_ws.py`, `recorder.py` | Recording the live feed since 19 December 2026: over 240,000 requests and 10,000 trades by midday on the 20th. Saves a random share of combos plus every trade, because the full feed is about 19,000 requests a minute |
 | Reconnect safely after a disconnect | Done | `sources/rfq_ws.py` | `tests/sources/test_rfq_ws.py`: drops, frozen connections, sleep, refused logins. Every outage is recorded |
 | Store raw messages and normalized records | Done | `store/events.py` | Raw rows cannot be changed or deleted, and all other tables can be rebuilt from them |
 | RFQs, legs, timestamps | Done | `events.db` | Tables `rfqs`, `rfq_legs` |
@@ -50,5 +50,4 @@ Each requirement, where it is built, and how to check it. "Partly" means it work
 
 ## What is left
 
-The three "Partly" rows have one cause: there is not yet a long enough recording of the live feed to replay. `rfqbot record` collects
-it, and `rfqbot report --db <recording>` replays it.
+The two "Partly" rows have one cause: the live recording has not been replayed into a report yet. `rfqbot record` collects it, and `rfqbot report --db <recording>` replays it.
