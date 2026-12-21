@@ -9,15 +9,22 @@ the RFQ socket is the login.
 **What it does.** Records the live request feed, prices each combo with a model of how its legs are linked, sizes the quote
 against risk limits, and replays recordings through the same engine that runs live.
 
-**What happened on real trades.** Replaying 2,888 real trades from the Polygon blockchain, it quoted 47% and won 98. It expected
-to make $357 on the settled ones and lost $2,410 (95% range -$5,259 to -$310). A replay of the live feed is being added.
+**What happened on the live feed.** Over 28 hours (19 to 21 December 2026) the feed carried 34 million requests and 16,600
+trades. Replaying a random 1% of the requests and every trade, the bot quoted 32% of requests. Most of the rest were for
+games already under way. It would have won 204 trades. On the 147 that settled it expected $529 and made $771, but the 95%
+range is -$2,174 to $3,674, so this does not show an edge.
+
+**What happened on blockchain trades.** Replaying 2,888 real trades from the Polygon blockchain, from the week before, it
+quoted 47% and won 98. It expected to make $357 on the settled ones and lost $2,410 (95% range -$5,259 to -$310).
 
 **What I learned**
-- **Prices were mostly right.** 75% to 80% of real trades were within 1 cent of our fair price.
-- **Winning was the problem.** We win mostly when other makers ask for more, and they were usually right to. The evidence points
-  to adverse selection, but two samples from one week cannot prove it.
-- **Links between legs matter in soccer.** The score model clearly beats multiplying the legs. For the NFL, NBA and college
-  football there is no proven gain.
+- **Prices were mostly right.** 75% to 84% of real trades were within 1 cent of our fair price.
+- **Winning is the hard part.** We win mostly when other makers ask for much more than our fair price. On the blockchain
+  samples those makers were usually right, which points to adverse selection. On the live feed the same kind of fill made money.
+  Neither sample is big enough to settle it.
+- **Links between legs matter.** On live same-game combos our price beat multiplying the legs (95% range of the gain +0.0051 to
+  +0.0196), and so did the soccer score model on finished games. For the NFL, NBA and college football alone there is no proven
+  gain yet.
 - **Learned margins and a recalibrated price** lost less in tests, but none is proven to make money.
 
 **Where to look first:** [results](#results), [how correlations are estimated](#how-correlations-are-estimated),
@@ -125,11 +132,48 @@ so the report compares expected with realized profit on our fills.
 
 ## Results
 
-Reports with charts, to download and open in a browser: [real trades](docs/reports/real_b/report.html),
-[real trades, first sample](docs/reports/real_a/report.html) and [simulated RFQs](docs/reports/simulated/report.html).
-[CHECKLIST.md](CHECKLIST.md) maps each requirement to its evidence.
+Reports with charts, to download and open in a browser: [live feed](docs/reports/live/report.html),
+[blockchain trades](docs/reports/real_b/report.html), [blockchain trades, first sample](docs/reports/real_a/report.html) and
+[simulated RFQs](docs/reports/simulated/report.html). [CHECKLIST.md](CHECKLIST.md) maps each requirement to its evidence.
 
-**Real combo trades.** 5,861 real trades from 12 to 18 December 2026, read from the Polygon blockchain, with the leg prices
+**Live feed.** Recorded by `rfqbot record --keep-trades` from 21:00 UTC on 19 December to 01:00 UTC on 21 December 2026, then
+replayed with `rfqbot report`. The feed carried 34,294,238 requests and 16,612 trades. The recording keeps a random 1% of
+requests, which give the counts and rates, and every request that traded, which give the fills and profit.
+
+| Measure | Result |
+|---|---|
+| Requests in the random sample | 343,474 |
+| Quoted, rejected | 111,343 (32.4%), 230,757 |
+| Main reasons for rejecting | Game already started 173,392, no buyers or sellers for a leg 23,365, leg spread too wide 19,046 |
+| Expired, executed by the market | 341,297, 0.048% of requests |
+| Real trades replayed, of which we had quoted | 16,600, 7,230 |
+| Real trades within 1 cent of our fair price | 84% |
+| Our fills, settled | 204, 147 |
+| Our execution rate | 0.002% of quotes |
+| Expected P&L, all fills and settled fills | $840, $529 |
+| **Realized P&L** | **$771** |
+| 95% range | -$2,174 to $3,674 |
+| Maximum downswing, upswing | $1,828 (3.6%), $2,687 (5.5%) |
+
+The execution rate is tiny because the bot only wins when it beats the maker who really traded, and only 0.048% of requests
+trade at all. The profit is not significant. $1,226 of it came from 12 esports fills.
+
+Where our fills came from tells a different story from the blockchain samples below. When the real maker charged more than
+5 cents over our fair price, our 49 settled fills made $831 instead of losing. Fills against makers 2 to 5 cents above us
+roughly broke even (-$19 on 94).
+
+In same-game combos our fair price was closer to the results than multiplying the legs (gain +0.0133, 95% range +0.0051 to
++0.0196, 705 combos in 92 events). This is the first live evidence that the correlation model helps.
+
+Turning correlation down hurt. Rerunning the whole replay with no correlation lost $4,411, and at half strength it lost $3,667,
+against $771 at full strength and $1,130 at 1.5 times. With no correlation the bot lost more than $2,500 in a day, so the daily
+loss limit stopped 25,189 quotes. At full strength that limit never triggered. One weekend is not enough to call this proven.
+
+Caveats: the feed dropped twice on 20 December, for 17 and 70 seconds, and reconnected by itself. 1,526 requests from those
+gaps have an unknown outcome and are left out of the rates. Requests outside the sample are priced but do not reserve capital,
+so pending exposure is lower than it would be live. 159 trades had no recent leg price on record.
+
+**Blockchain trades.** 5,861 real trades from 12 to 18 December 2026, read from the Polygon blockchain, with the leg prices
 from just before each trade and the real results.
 
 | | Sample A | Sample B |
@@ -224,8 +268,8 @@ average, about the same as the maker's extra charge (16.1 cents). In other words
 
 ## Known limits
 
-- **The live recording is short.** It started on 19 December 2026, so it covers one weekend. The backtest results above do not use it
-  yet. Reconnects are tested mostly on a mock server.
+- **The live recording is short.** It covers 28 hours over one weekend, so it cannot show how results change from week to week.
+  Two real disconnects on 20 December recovered by themselves; other reconnect cases are tested on a mock server.
 - The live feed sends about 19,000 requests a minute but only about 10 trades. `rfqbot record` therefore saves every message for a
   random 1 in 100 combos (`--share`), and a count of everything it skipped.
 - `rfqbot record --keep-trades` also saves every other request that traded, with the prices known when it arrived. Which requests will
@@ -242,8 +286,8 @@ average, about the same as the maker's extra charge (16.1 cents). In other words
 - Pending quotes count in full toward every exposure limit, but at 35% toward the simulated worst-case limit.
 - Margins and limits are judgment calls, not fitted to real fills.
 - The topic correlation is a default. There was not enough settled political data to estimate it.
-- The blockchain holds only requests that traded. Expiry and execution rates on real data need the live feed, so those come
-  from the simulation.
+- The blockchain holds only requests that traded, so expiry and execution rates on real data come from the live feed only.
+- In the live replay, requests outside the random sample do not reserve capital, so pending exposure is understated.
 - Past order books are not public, so real trades are priced from one-minute prices with an assumed uncertainty. The request time
   is assumed to be 5 seconds before the trade.
 - Both real samples come from the same week, so they are not two independent tests.

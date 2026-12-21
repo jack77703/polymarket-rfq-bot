@@ -1,12 +1,12 @@
 # Assignment checklist
 
-Each requirement, where it is built, and how to check it. "Partly" means it works but something could not be shown on real data.
+Each requirement, where it is built, and how to check it.
 
 ## 1. RFQ listener and storage
 
 | Requirement | Status | Where | Evidence |
 |---|---|---|---|
-| Listen for new RFQs and lifecycle updates | Done | `sources/rfq_ws.py`, `recorder.py` | Recording the live feed since 19 December 2026: over 240,000 requests and 10,000 trades by midday on the 20th. Saves a random share of combos plus every trade, because the full feed is about 19,000 requests a minute |
+| Listen for new RFQs and lifecycle updates | Done | `sources/rfq_ws.py`, `recorder.py` | Recorded 28 hours of the live feed from 19 to 21 December 2026: 34 million requests and 16,612 trades, with two real disconnects recovered by themselves. Saves a random share of combos plus every trade, because the full feed is about 19,000 requests a minute |
 | Reconnect safely after a disconnect | Done | `sources/rfq_ws.py` | `tests/sources/test_rfq_ws.py`: drops, frozen connections, sleep, refused logins. Every outage is recorded |
 | Store raw messages and normalized records | Done | `store/events.py` | Raw rows cannot be changed or deleted, and all other tables can be rebuilt from them |
 | RFQs, legs, timestamps | Done | `events.db` | Tables `rfqs`, `rfq_legs` |
@@ -38,16 +38,17 @@ Each requirement, where it is built, and how to check it. "Partly" means it work
 
 | Requirement | Status | Where | Evidence |
 |---|---|---|---|
-| Replay the collected dataset | Partly | `backtest/replay.py` | Replays 5,861 real trades. Requests that nobody filled need the live feed, so those are simulated |
+| Replay the collected dataset | Done | `backtest/replay.py` | The live recording: 343,474 sampled requests and 16,600 trades ([report](docs/reports/live/report.html)). Also 5,861 blockchain trades |
 | No future information | Done | `engine/engine.py` | `test_changing_future_results_changes_no_earlier_decision`, `test_decisions_before_a_cutoff_match_the_full_replay` |
-| RFQs received, quoted, rejected, expired, executed | Done | Reports | Expired comes from the simulation only |
-| Quote and execution rates | Partly | Reports | Quote rate on real trades. Execution rate from the simulation only |
-| Expected and realized P&L | Done | Reports | Real trades: expected $357, realized -$2,410 (sample B) |
-| Maximum downswing and upswing | Done | Reports | Real trades: $2,665 and $647 (sample B) |
+| RFQs received, quoted, rejected, expired, executed | Done | Reports | Live: 343,474 received, 111,343 quoted, 230,757 rejected, 341,297 expired |
+| Quote and execution rates | Done | Reports | Live: quote rate 32.4%. The market executed 0.048% of requests, and our fills were 0.002% of our quotes |
+| Expected and realized P&L | Done | Reports | Live: expected $529, realized $771 on settled fills. Blockchain sample B: expected $357, realized -$2,410 |
+| Maximum downswing and upswing | Done | Reports | Live: $1,828 and $2,687. Blockchain sample B: $2,665 and $647 |
 | Inventory and correlated exposure over time | Done | Reports | Four charts, each with its CSV file |
 | Results by market type and combo size | Done | Reports | |
 | Sensitivity to correlation | Done | Reports | Same trades repriced, and the whole backtest rerun |
 
 ## What is left
 
-The two "Partly" rows have one cause: the live recording has not been replayed into a report yet. `rfqbot record` collects it, and `rfqbot report --db <recording>` replays it.
+Every requirement is met. The main open question is not in the spec: no strategy has yet shown a profit whose whole 95% range
+is above zero. The live recording covers one weekend, so a longer one is the next step.
